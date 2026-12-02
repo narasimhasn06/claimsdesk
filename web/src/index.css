@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-500: #0f766e;
+  --color-brand-600: #0d5f59;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}

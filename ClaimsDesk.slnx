@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/gateway/">
+    <Project Path="gateway/ClaimsDesk.Gateway/ClaimsDesk.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/services/" />
+  <Folder Name="/services/claims/">
+    <Project Path="services/claims/ClaimsDesk.Claims.Api/ClaimsDesk.Claims.Api.csproj" />
+  </Folder>
+  <Folder Name="/services/documents-ai/">
+    <Project Path="services/documents-ai/ClaimsDesk.Documents.Api/ClaimsDesk.Documents.Api.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="shared/ClaimsDesk.Shared/ClaimsDesk.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClaimsDesk.Tests/ClaimsDesk.Tests.csproj" />
+  </Folder>
+</Solution>

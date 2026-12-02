@@ -1,0 +1,50 @@
+name: claimsdesk
+
+x-api-env: &api-env
+  ASPNETCORE_ENVIRONMENT: Development
+  Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: claimsdesk
+      POSTGRES_USER: claimsdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claimsdesk -d claimsdesk"]
+      interval: 5s
+      retries: 10
+
+  claims-api:
+    build: { context: ., dockerfile: services/claims/ClaimsDesk.Claims.Api/Dockerfile }
+    environment:
+      <<: *api-env
+      ConnectionStrings__Claims: Host=postgres;Database=claimsdesk;Username=claimsdesk;Password=${POSTGRES_PASSWORD};SSL Mode=Disable
+    depends_on: { postgres: { condition: service_healthy } }
+
+  documents-api:
+    build: { context: ., dockerfile: services/documents-ai/ClaimsDesk.Documents.Api/Dockerfile }
+    environment:
+      <<: *api-env
+      ConnectionStrings__Documents: Host=postgres;Database=claimsdesk;Username=claimsdesk;Password=${POSTGRES_PASSWORD};SSL Mode=Disable
+    depends_on: { postgres: { condition: service_healthy } }
+
+  gateway:
+    build: { context: ., dockerfile: gateway/ClaimsDesk.Gateway/Dockerfile }
+    environment:
+      <<: *api-env
+      ConnectionStrings__Identity: Host=postgres;Database=claimsdesk;Username=claimsdesk;Password=${POSTGRES_PASSWORD};SSL Mode=Disable
+      Seed__DefaultPassword: ${SEED_DEFAULT_PASSWORD:?set SEED_DEFAULT_PASSWORD in .env}
+      ReverseProxy__Clusters__claims__Destinations__d1__Address: http://claims-api:8080/
+      ReverseProxy__Clusters__documents__Destinations__d1__Address: http://documents-api:8080/
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      claims-api: { condition: service_started }
+      documents-api: { condition: service_started }
+
+volumes:
+  pgdata: {}
