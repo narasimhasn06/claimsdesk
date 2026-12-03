@@ -6,10 +6,15 @@ namespace ClaimsDesk.Claims.Api.Data;
 
 public static class ClaimsSeed
 {
+    private static readonly string[] Cpt = ["99213", "99214", "99203", "93000", "36415", "80053", "85025", "71046"];
+    private static readonly string[] Icd = ["E11.9", "I10", "J06.9", "M54.50", "Z00.00", "R51.9", "E78.5", "K21.9"];
+    private static readonly string[] Denials =
+        ["CO-16 Missing information", "CO-50 Not medically necessary", "CO-97 Bundled service", "PR-1 Deductible"];
+
     public static async Task RunAsync(ClaimsDb db, CancellationToken ct)
     {
         if (await db.Payers.AnyAsync(ct)) return;
-        Randomizer.Seed = new Random(20261202);
+        Randomizer.Seed = new Random(20261202);   // the same fake data every time
 
         var payers = new List<Payer>
         {
@@ -26,30 +31,48 @@ public static class ClaimsSeed
             .RuleFor(p => p.DateOfBirth, f => DateOnly.FromDateTime(f.Date.Past(70, new DateTime(2005, 1, 1))))
             .RuleFor(p => p.MemberId, f => "FAKE-" + f.Random.Replace("########"))
             .RuleFor(p => p.PayerId, f => f.PickRandom(payers).Id)
+            .FinishWith((_, p) => p.MemberIdHash = db.Cipher.Hash(p.MemberId))
             .Generate(20);
         db.Patients.AddRange(patients);
         await db.SaveChangesAsync(ct);
 
-        string[] denials = ["CO-16 Missing information", "CO-50 Not medically necessary", "CO-97 Bundled service", "PR-1 Deductible"];
         var number = 1000;
         var now = DateTime.UtcNow;
         var claims = new Faker<InsuranceClaim>()
             .RuleFor(c => c.ClaimNumber, _ => $"CLM-2026-{number++:D5}")
             .RuleFor(c => c.Status, f => f.PickRandom<ClaimStatus>())
             .RuleFor(c => c.DateOfService, f => DateOnly.FromDateTime(f.Date.Past(1, new DateTime(2026, 11, 30))))
-            .RuleFor(c => c.BilledAmount, f => Math.Round(f.Random.Decimal(80, 2500), 2))
             .FinishWith((f, c) =>
             {
                 var patient = f.PickRandom(patients);
                 c.PatientId = patient.Id;
                 c.PayerId = patient.PayerId;
                 c.CreatedAt = c.UpdatedAt = now;
+
+                var lineCount = f.Random.Int(1, 4);
+                for (var i = 1; i <= lineCount; i++)
+                    c.Lines.Add(new ClaimLine
+                    {
+                        LineNumber = i,
+                        CptCode = f.PickRandom(Cpt),
+                        IcdCodes = string.Join(',', f.PickRandom(Icd, f.Random.Int(1, 2))),
+                        Units = f.Random.Int(1, 3),
+                        ChargeAmount = Math.Round(f.Random.Decimal(40, 600), 2)
+                    });
+                c.BilledAmount = c.Lines.Sum(l => l.ChargeAmount * l.Units);
+
                 if (c.Status is ClaimStatus.Paid or ClaimStatus.PartiallyPaid)
                 {
                     c.AllowedAmount = Math.Round(c.BilledAmount * f.Random.Decimal(0.6m, 0.9m), 2);
                     c.PaidAmount = c.Status == ClaimStatus.Paid ? c.AllowedAmount : Math.Round(c.AllowedAmount.Value * 0.5m, 2);
                 }
-                if (c.Status == ClaimStatus.Denied) c.DenialReason = f.PickRandom(denials);
+                if (c.Status == ClaimStatus.Denied) c.DenialReason = f.PickRandom(Denials);
+
+                c.History.Add(new ClaimStatusChange { ToStatus = ClaimStatus.Submitted, ChangedBy = "seed", ChangedAt = now });
+                if (c.Status != ClaimStatus.Submitted)
+                    c.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.Submitted, ToStatus = ClaimStatus.InReview, ChangedBy = "seed", ChangedAt = now });
+                if (c.Status is not (ClaimStatus.Submitted or ClaimStatus.InReview))
+                    c.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.InReview, ToStatus = c.Status, ChangedBy = "seed", ChangedAt = now });
             })
             .Generate(40);
         db.Claims.AddRange(claims);

@@ -13,6 +13,7 @@
     <Project Path="shared/ClaimsDesk.Shared/ClaimsDesk.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ClaimsDesk.Claims.Tests/ClaimsDesk.Claims.Tests.csproj" />
     <Project Path="tests/ClaimsDesk.Tests/ClaimsDesk.Tests.csproj" />
   </Folder>
 </Solution>

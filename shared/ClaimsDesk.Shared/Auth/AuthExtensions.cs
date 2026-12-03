@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -6,6 +6,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ClaimsDesk.Shared.Auth;
+
+public static class Policies
+{
+    public const string Read = "Read";        // any signed-in role
+    public const string Edit = "Edit";        // Admin, Biller
+    public const string Admin = "AdminOnly";
+}
 
 public static class AuthExtensions
 {
@@ -33,7 +40,10 @@ public static class AuthExtensions
             });
 
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicy(Policies.Read, p => p.RequireRole(Roles.All))
+            .AddPolicy(Policies.Edit, p => p.RequireRole(Roles.Admin, Roles.Biller))
+            .AddPolicy(Policies.Admin, p => p.RequireRole(Roles.Admin));
         return services;
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ClaimsDesk.Shared.Data; 
 
 namespace ClaimsDesk.Documents.Api.Data;
 
@@ -22,6 +23,7 @@ public sealed class DocumentsDb(DbContextOptions<DocumentsDb> options) : DbConte
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasDefaultSchema("documents");
+        b.AddOpsTables();
         b.Entity<Document>(e =>
         {
             e.ToTable("documents");

@@ -1,16 +1,22 @@
 using System.Threading.RateLimiting;
 using ClaimsDesk.Gateway.Auth;
 using ClaimsDesk.Gateway.Data;
+using ClaimsDesk.Shared.Audit;
 using ClaimsDesk.Shared.Auth;
+using ClaimsDesk.Shared.Errors;
+using ClaimsDesk.Shared.Logging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddClaimsDeskLogging<IdentityDb>("gateway");
 
 builder.Services.AddDbContext<IdentityDb>(o => o.UseNpgsql(
     builder.Configuration.GetConnectionString("Identity"),
     npg => npg.MigrationsHistoryTable("__EFMigrationsHistory", "identity")));
 
+builder.Services.AddDataProtection();
 builder.Services.AddIdentityCore<AppUser>(o =>
     {
         o.User.RequireUniqueEmail = true;
@@ -22,12 +28,18 @@ builder.Services.AddIdentityCore<AppUser>(o =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<IdentityDb>()
-    .AddSignInManager();
+    .AddSignInManager()
+    .AddDefaultTokenProviders();          // includes the authenticator-app (TOTP) provider
 
 builder.Services.AddClaimsDeskJwt(builder.Configuration);
-builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddClaimsDeskErrors();
+builder.Services.AddClaimsDeskAudit<IdentityDb>();
 builder.Services.AddScoped<TokenService>();
-builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<MfaTokens>();
+
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -44,7 +56,8 @@ builder.Services.AddReverseProxy().LoadFromConfig(builder.Configuration.GetSecti
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseCorrelationId();
+app.UseClaimsDeskErrors();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.Use(async (ctx, next) =>
 {
@@ -52,9 +65,12 @@ app.Use(async (ctx, next) =>
     h["X-Content-Type-Options"] = "nosniff";
     h["X-Frame-Options"] = "DENY";
     h["Referrer-Policy"] = "no-referrer";
-    h["Cache-Control"] = "no-store";      // no patient data in browser or proxy caches
+    h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";   // the API serves JSON only
+    h["Cache-Control"] = "no-store";                                              // no patient data in caches
     await next();
 });
+app.UseSerilogRequestLogging();
+app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

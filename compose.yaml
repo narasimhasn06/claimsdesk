@@ -23,6 +23,8 @@ services:
     environment:
       <<: *api-env
       ConnectionStrings__Claims: Host=postgres;Database=claimsdesk;Username=claimsdesk;Password=${POSTGRES_PASSWORD};SSL Mode=Disable
+      Encryption__Key: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      Encryption__HashKey: ${ENCRYPTION_HASH_KEY:?set ENCRYPTION_HASH_KEY in .env}
     depends_on: { postgres: { condition: service_healthy } }
 
   documents-api:

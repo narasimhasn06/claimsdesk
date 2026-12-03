@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace ClaimsDesk.Tests;
@@ -16,6 +17,7 @@ public sealed class GatewayAuthTests(GatewayFactory factory) : IClassFixture<Gat
     [Theory]
     [InlineData("/api/claims")]
     [InlineData("/api/documents")]
+    [InlineData("/api/audit/verify")]
     [InlineData("/api/auth/me")]
     public async Task Protected_routes_need_a_token(string path)
     {
@@ -24,10 +26,9 @@ public sealed class GatewayAuthTests(GatewayFactory factory) : IClassFixture<Gat
     }
 
     [Fact]
-    public async Task Login_returns_a_token_and_no_store_header()
+    public async Task Viewer_login_returns_a_token_and_no_store_header()
     {
-        var res = await factory.CreateClient().PostAsJsonAsync("/api/auth/login",
-            new { email = "biller@summitbilling.test", password = GatewayFactory.Password });
+        var res = await Login("viewer@summitbilling.test", GatewayFactory.Password);
         res.EnsureSuccessStatusCode();
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(string.IsNullOrEmpty(body.GetProperty("accessToken").GetString()));
@@ -35,10 +36,40 @@ public sealed class GatewayAuthTests(GatewayFactory factory) : IClassFixture<Gat
     }
 
     [Fact]
+    public async Task Biller_login_asks_for_mfa_instead_of_tokens()
+    {
+        var res = await Login("biller@summitbilling.test", GatewayFactory.Password);
+        res.EnsureSuccessStatusCode();
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("mfaSetupRequired").GetBoolean());
+        Assert.False(string.IsNullOrEmpty(body.GetProperty("mfaToken").GetString()));
+        Assert.False(body.TryGetProperty("accessToken", out _));
+    }
+
+    [Fact]
     public async Task Wrong_password_is_refused()
     {
-        var res = await factory.CreateClient().PostAsJsonAsync("/api/auth/login",
-            new { email = "biller@summitbilling.test", password = "Wrong-Password-1!" });
+        var res = await Login("biller@summitbilling.test", "Wrong-Password-1!");
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
     }
+
+    [Fact]
+    public async Task Broken_json_gets_400_not_500()
+    {
+        var res = await factory.CreateClient().PostAsync("/api/auth/login",
+            new StringContent("{not json", Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Errors_carry_a_correlation_id()
+    {
+        var res = await factory.CreateClient().GetAsync("/api/claims");
+        var headerId = Assert.Single(res.Headers.GetValues("X-Correlation-Id"));
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(headerId, body.GetProperty("correlationId").GetString());
+    }
+
+    private Task<HttpResponseMessage> Login(string email, string password) =>
+        factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { email, password });
 }

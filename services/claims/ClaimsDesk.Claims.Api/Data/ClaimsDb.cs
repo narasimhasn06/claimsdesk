@@ -1,19 +1,41 @@
+using System.Globalization;
 using ClaimsDesk.Claims.Api.Domain;
+using ClaimsDesk.Shared.Data;
+using ClaimsDesk.Shared.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClaimsDesk.Claims.Api.Data;
 
-public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options) : DbContext(options)
+public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cipher) : DbContext(options)
 {
+    public FieldCipher Cipher => cipher;
     public DbSet<Payer> Payers => Set<Payer>();
     public DbSet<Patient> Patients => Set<Patient>();
     public DbSet<InsuranceClaim> Claims => Set<InsuranceClaim>();
+    public DbSet<ClaimStatusChange> StatusHistory => Set<ClaimStatusChange>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasDefaultSchema("claims");
+        b.AddOpsTables();
+
+        var encrypted = new ValueConverter<string, string>(v => cipher.Encrypt(v), v => cipher.Decrypt(v));
+        var encryptedDate = new ValueConverter<DateOnly, string>(
+            v => cipher.Encrypt(v.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            v => DateOnly.ParseExact(cipher.Decrypt(v), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None));
+
         b.Entity<Payer>(e => { e.ToTable("payers"); e.HasIndex(p => p.PayerCode).IsUnique(); });
-        b.Entity<Patient>(e => { e.ToTable("patients"); e.HasIndex(p => p.MemberId).IsUnique(); });
+        b.Entity<Patient>(e =>
+        {
+            e.ToTable("patients");
+            e.Property(p => p.FirstName).HasConversion(encrypted);
+            e.Property(p => p.LastName).HasConversion(encrypted);
+            e.Property(p => p.MemberId).HasConversion(encrypted);
+            e.Property(p => p.DateOfBirth).HasConversion(encryptedDate);
+            e.Property(p => p.MemberIdHash).HasMaxLength(64);
+            e.HasIndex(p => p.MemberIdHash).IsUnique();
+        });
         b.Entity<InsuranceClaim>(e =>
         {
             e.ToTable("claims");
@@ -23,6 +45,25 @@ public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options) : DbContext(opt
             e.Property(c => c.BilledAmount).HasPrecision(12, 2);
             e.Property(c => c.AllowedAmount).HasPrecision(12, 2);
             e.Property(c => c.PaidAmount).HasPrecision(12, 2);
+            e.Property(c => c.Version).IsRowVersion();
+            e.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.ClaimId);
+            e.HasMany(c => c.History).WithOne().HasForeignKey(h => h.ClaimId);
+        });
+        b.Entity<ClaimLine>(e =>
+        {
+            e.ToTable("claim_lines");
+            e.HasIndex(l => new { l.ClaimId, l.LineNumber }).IsUnique();
+            e.Property(l => l.CptCode).HasMaxLength(5);
+            e.Property(l => l.IcdCodes).HasMaxLength(40);
+            e.Property(l => l.ChargeAmount).HasPrecision(12, 2);
+        });
+        b.Entity<ClaimStatusChange>(e =>
+        {
+            e.ToTable("claim_status_history");
+            e.Property(h => h.FromStatus).HasConversion<string>().HasMaxLength(20);
+            e.Property(h => h.ToStatus).HasConversion<string>().HasMaxLength(20);
+            e.Property(h => h.ChangedBy).HasMaxLength(256);
+            e.Property(h => h.Note).HasMaxLength(500);
         });
     }
 }

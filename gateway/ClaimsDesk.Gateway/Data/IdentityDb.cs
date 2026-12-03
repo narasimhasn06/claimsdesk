@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using ClaimsDesk.Shared.Data;
 
 namespace ClaimsDesk.Gateway.Data;
 
@@ -27,6 +28,7 @@ public sealed class IdentityDb(DbContextOptions<IdentityDb> options) : IdentityD
     {
         base.OnModelCreating(b);
         b.HasDefaultSchema("identity");
+        b.AddOpsTables();
         b.Entity<RefreshToken>(e =>
         {
             e.ToTable("refresh_tokens");

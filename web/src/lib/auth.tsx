@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 export type User = { id: string; email: string; name: string; roles: string[] }
+export type LoginResult = { done: true } | { done: false; mfaToken: string; setupRequired: boolean }
 type AuthState = {
   user: User | null
   ready: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<LoginResult>
+  verifyMfa: (mfaToken: string, code: string) => Promise<string[]>
   logout: () => Promise<void>
 }
 
@@ -21,8 +23,15 @@ async function post(path: string, body?: unknown) {
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
-  if (!res.ok) throw new Error(res.status === 401 ? 'Invalid email or password, or the account is locked.' : `Sign-in failed (${res.status})`)
+  if (!res.ok) {
+    const problem = await res.json().catch(() => null)
+    throw new Error(problem?.detail ?? (res.status === 429 ? 'Too many attempts. Wait a minute and try again.' : `Sign-in failed (${res.status})`))
+  }
   return res.status === 204 ? null : res.json()
+}
+
+export function mfaSetup(mfaToken: string): Promise<{ sharedKey: string; authenticatorUri: string }> {
+  return post('mfa/setup', { mfaToken })
 }
 
 export function refreshSession(): Promise<User | null> {
@@ -42,10 +51,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refreshSession().then(u => { setUser(u); setReady(true) }) }, [])
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
     const d = await post('login', { email, password })
+    if (d.mfaToken) return { done: false, mfaToken: d.mfaToken, setupRequired: d.mfaSetupRequired }
     accessToken = d.accessToken
     setUser(d.user)
+    return { done: true }
+  }, [])
+
+  const verifyMfa = useCallback(async (mfaToken: string, code: string) => {
+    const d = await post('mfa/verify', { mfaToken, code })
+    accessToken = d.accessToken
+    setUser(d.user)
+    return (d.recoveryCodes ?? []) as string[]
   }, [])
 
   const logout = useCallback(async () => {
@@ -69,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, logout])
 
-  return <AuthContext.Provider value={{ user, ready, login, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, ready, login, verifyMfa, logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {
