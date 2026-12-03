@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
-import { mfaSetup, useAuth } from '../lib/auth'
+import { mfaSetup, useAuth } from '../lib/session'
 
 type Step =
   | { kind: 'password' }
@@ -9,8 +9,8 @@ type Step =
   | { kind: 'verify'; mfaToken: string }
   | { kind: 'codes'; codes: string[] }
 
-const input = 'mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-slate-700'
-const button = 'w-full rounded-lg bg-brand-600 px-3 py-2 font-medium text-white hover:bg-brand-500 disabled:opacity-60'
+const input = 'mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2'
+const button = 'w-full rounded-lg bg-brand px-3 py-2 font-medium text-on-brand hover:bg-brand-hover disabled:opacity-60'
 
 export default function LoginPage() {
   const { user, login, verifyMfa } = useAuth()
@@ -54,14 +54,14 @@ export default function LoginPage() {
     })
   }
 
-  const errorLine = error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>
+  const errorLine = error && <p role="alert" className="text-sm text-bad">{error}</p>
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-slate-50 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <div className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <main className="grid min-h-dvh place-items-center p-4">
+      <div className="w-full max-w-sm space-y-4 rounded-card border border-line bg-surface p-6 shadow-sm">
         <div>
           <h1 className="text-xl font-semibold">ClaimsDesk</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Summit Billing Partners · demo with fake data only</p>
+          <p className="text-sm text-muted">Summit Billing Partners · demo with fake data only</p>
         </div>
 
         {step.kind === 'password' && (
@@ -85,7 +85,7 @@ export default function LoginPage() {
                 <div className="flex justify-center">
                   <div className="rounded-lg bg-white p-3"><QRCodeSVG value={step.uri} size={168} /></div>
                 </div>
-                <p className="text-slate-500 dark:text-slate-400">Can't scan? Enter this key: <code className="break-all font-mono">{step.sharedKey}</code></p>
+                <p className="text-muted">Can't scan? Enter this key: <code className="break-all font-mono">{step.sharedKey}</code></p>
               </div>
             ) : (
               <p className="text-sm">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</p>
@@ -103,7 +103,7 @@ export default function LoginPage() {
           <div className="space-y-3 text-sm">
             <p>Two-step sign-in is on. Save these recovery codes somewhere safe. Each one works once if you lose your phone.</p>
             <ul className="grid grid-cols-2 gap-2 font-mono">
-              {step.codes.map(c => <li key={c} className="rounded bg-slate-100 px-2 py-1 dark:bg-slate-800">{c}</li>)}
+              {step.codes.map(c => <li key={c} className="rounded bg-sunken px-2 py-1">{c}</li>)}
             </ul>
             <button onClick={() => navigate('/', { replace: true })} className={button}>I've saved them</button>
           </div>

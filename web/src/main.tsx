@@ -6,6 +6,10 @@ import { AuthProvider } from './lib/auth'
 import AppLayout from './components/AppLayout'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
+import ClaimsPage from './pages/ClaimsPage'
+import ClaimDetailPage from './pages/ClaimDetailPage'
+import ReviewQueuePage from './pages/ReviewQueuePage'
+import ReviewPage from './pages/ReviewPage'
 import ComingSoon from './pages/ComingSoon'
 import './index.css'
 
@@ -15,8 +19,10 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/', element: <DashboardPage /> },
-      { path: '/claims', element: <ComingSoon title="Claims" day={4} /> },
-      { path: '/review', element: <ComingSoon title="Review queue" day={4} /> },
+      { path: '/claims', element: <ClaimsPage /> },
+      { path: '/claims/:id', element: <ClaimDetailPage /> },
+      { path: '/review', element: <ReviewQueuePage /> },
+      { path: '/review/:id', element: <ReviewPage /> },
       { path: '/settings', element: <ComingSoon title="Settings" day={5} /> },
     ],
   },

@@ -28,6 +28,7 @@ public static class ClaimsEndpoints
             .AddEndpointFilter<ValidationFilter<ImportClaimRequest>>();
         claims.MapGet("/test-error", () => { throw new InvalidOperationException("Test error from the Claims service."); })
             .RequireAuthorization(Policies.Admin);
+        claims.MapGet("/summary", Summary).RequireAuthorization(Policies.Read);
 
         app.MapGet("/api/patients/{id:int}", GetPatient).RequireAuthorization(Policies.Edit);
         app.MapGet("/api/audit/verify", async (ClaimsDb db) =>
@@ -222,6 +223,49 @@ public static class ClaimsEndpoints
         await db.SaveChangesAsync();
         await audit.WriteAsync("Import", "Claim", claim.Id.ToString(), $"{claim.ClaimNumber} from document {req.SourceDocumentId}");
         return Results.Created($"/api/claims/{claim.Id}", new { claim.Id, claim.ClaimNumber });
+    }
+
+    private static async Task<IResult> Summary(ClaimsDb db, TimeProvider clock)
+    {
+        var q = db.Claims.AsNoTracking();
+
+        var byStatus = await q.GroupBy(c => c.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var denialReasons = await q.Where(c => c.Status == ClaimStatus.Denied && c.DenialReason != null)
+            .GroupBy(c => c.DenialReason!)
+            .Select(g => new { Reason = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count).ThenBy(x => x.Reason)
+            .Take(6)
+            .ToListAsync();
+
+        var byPayer = await q.GroupBy(c => c.Payer!.Name)
+            .Select(g => new { Payer = g.Key, Billed = g.Sum(c => c.BilledAmount), Paid = g.Sum(c => c.PaidAmount ?? 0m) })
+            .OrderBy(x => x.Payer)
+            .ToListAsync();
+
+        var since = clock.GetUtcNow().UtcDateTime.Date.AddDays(-13);     // 14 days including today
+        var received = (await q.Where(c => c.CreatedAt >= since)
+                .GroupBy(c => c.CreatedAt.Date)
+                .Select(g => new { Day = g.Key, Count = g.Count() })
+                .ToListAsync())
+            .ToDictionary(x => DateOnly.FromDateTime(x.Day), x => x.Count);
+        var perDay = Enumerable.Range(0, 14)
+            .Select(i => DateOnly.FromDateTime(since.AddDays(i)))
+            .Select(d => new { Day = d, Count = received.GetValueOrDefault(d) })
+            .ToList();
+
+        return Results.Ok(new
+        {
+            Total = byStatus.Sum(x => x.Count),
+            Billed = byPayer.Sum(x => x.Billed),
+            Paid = byPayer.Sum(x => x.Paid),
+            ByStatus = byStatus,
+            DenialReasons = denialReasons,
+            ByPayer = byPayer,
+            PerDay = perDay
+        });
     }
 
     private static string Who(ClaimsPrincipal user) => user.FindFirstValue("email") ?? "unknown";
