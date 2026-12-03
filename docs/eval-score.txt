@@ -1,0 +1,2 @@
+What goes on the portfolio after Phase 1
+Field accuracy 100.0% (180/180). Routing accuracy 100.0% (15/15). Median time 2039 ms. Tokens 19,787.

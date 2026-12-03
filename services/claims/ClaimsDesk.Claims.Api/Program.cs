@@ -24,6 +24,7 @@ builder.Services.AddClaimsDeskErrors();
 builder.Services.AddClaimsDeskAudit<ClaimsDb>();
 builder.Services.AddScoped<IValidator<CreateClaimRequest>, CreateClaimValidator>();
 builder.Services.AddScoped<IValidator<ChangeStatusRequest>, ChangeStatusValidator>();
+builder.Services.AddScoped<IValidator<ImportClaimRequest>, ImportClaimValidator>();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 

@@ -49,4 +49,24 @@ public sealed class FieldCipher
         if (bytes.Length != 32) throw new InvalidOperationException($"{name} must be 32 bytes, base64-encoded.");
         return bytes;
     }
+
+    public byte[] EncryptBytes(byte[] plain)
+    {
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var cipher = new byte[plain.Length];
+        var tag = new byte[16];
+        using (var aes = new AesGcm(_key, 16)) aes.Encrypt(nonce, plain, cipher, tag);
+        byte[] packed = [.. nonce, .. cipher, .. tag];
+        return packed;
+    }
+
+    public byte[] DecryptBytes(byte[] packed)
+    {
+        var nonce = packed[..12];
+        var tag = packed[^16..];
+        var cipher = packed[12..^16];
+        var plain = new byte[cipher.Length];
+        using (var aes = new AesGcm(_key, 16)) aes.Decrypt(nonce, cipher, tag, plain);   // throws if the file was changed
+        return plain;
+    }
 }

@@ -40,6 +40,7 @@ public sealed class InsuranceClaim
     public uint Version { get; set; }                // Postgres xmin: stops two people overwriting each other
     public List<ClaimLine> Lines { get; set; } = [];
     public List<ClaimStatusChange> History { get; set; } = [];
+    public Guid? SourceDocumentId { get; set; }
 }
 
 public sealed class ClaimLine

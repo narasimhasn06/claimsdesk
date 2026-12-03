@@ -10,5 +10,6 @@ RUN dotnet publish services/documents-ai/ClaimsDesk.Documents.Api/ClaimsDesk.Doc
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+RUN mkdir -p /data/uploads && chown $APP_UID /data/uploads
 USER $APP_UID
 ENTRYPOINT ["dotnet", "ClaimsDesk.Documents.Api.dll"]

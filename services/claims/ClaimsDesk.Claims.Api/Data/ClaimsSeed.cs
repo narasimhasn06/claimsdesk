@@ -10,10 +10,18 @@ public static class ClaimsSeed
     private static readonly string[] Icd = ["E11.9", "I10", "J06.9", "M54.50", "Z00.00", "R51.9", "E78.5", "K21.9"];
     private static readonly string[] Denials =
         ["CO-16 Missing information", "CO-50 Not medically necessary", "CO-97 Bundled service", "PR-1 Deductible"];
+    private static readonly (string First, string Last, DateOnly Dob, string MemberId, string PayerCode)[] EvalPatients =
+    [
+        ("Maria",  "Lopez",  new DateOnly(1984, 3, 12),  "FAKE-EV000001", "NWH01"),
+        ("James",  "Carter", new DateOnly(1971, 11, 2),  "FAKE-EV000002", "BPK02"),
+        ("Aisha",  "Khan",   new DateOnly(1992, 6, 25),  "FAKE-EV000003", "SCM03"),
+        ("Robert", "Nguyen", new DateOnly(1958, 1, 30),  "FAKE-EV000004", "NWH01"),
+        ("Emily",  "Brooks", new DateOnly(2001, 9, 14),  "FAKE-EV000005", "BPK02")
+    ];
 
     public static async Task RunAsync(ClaimsDb db, CancellationToken ct)
     {
-        if (await db.Payers.AnyAsync(ct)) return;
+        if (await db.Payers.AnyAsync(ct)) { await EnsureEvalPatientsAsync(db, ct); return; }
         Randomizer.Seed = new Random(20261202);   // the same fake data every time
 
         var payers = new List<Payer>
@@ -76,6 +84,23 @@ public static class ClaimsSeed
             })
             .Generate(40);
         db.Claims.AddRange(claims);
+        await db.SaveChangesAsync(ct);
+        await EnsureEvalPatientsAsync(db, ct);
+    }
+
+    private static async Task EnsureEvalPatientsAsync(ClaimsDb db, CancellationToken ct)
+    {
+        var payers = await db.Payers.ToDictionaryAsync(p => p.PayerCode, p => p.Id, ct);
+        foreach (var (first, last, dob, memberId, payerCode) in EvalPatients)
+        {
+            var hash = db.Cipher.Hash(memberId);
+            if (await db.Patients.AnyAsync(p => p.MemberIdHash == hash, ct)) continue;
+            db.Patients.Add(new Patient
+            {
+                FirstName = first, LastName = last, DateOfBirth = dob,
+                MemberId = memberId, MemberIdHash = hash, PayerId = payers[payerCode]
+            });
+        }
         await db.SaveChangesAsync(ct);
     }
 }

@@ -29,12 +29,41 @@ namespace ClaimsDesk.Documents.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AiModel")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int?>("ClaimId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ExtractionJson")
+                        .HasColumnType("text");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("OriginalFileName")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ProcessingMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReviewReasons")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
                         .HasColumnType("text");
 
                     b.Property<string>("Sha256")
@@ -44,6 +73,11 @@ namespace ClaimsDesk.Documents.Api.Data.Migrations
 
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -63,7 +97,10 @@ namespace ClaimsDesk.Documents.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UploadedAt");
+                    b.HasIndex("Sha256")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "UploadedAt");
 
                     b.ToTable("documents", "documents");
                 });

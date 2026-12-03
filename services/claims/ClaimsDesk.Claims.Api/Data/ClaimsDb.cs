@@ -48,6 +48,7 @@ public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cip
             e.Property(c => c.Version).IsRowVersion();
             e.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.ClaimId);
             e.HasMany(c => c.History).WithOne().HasForeignKey(h => h.ClaimId);
+            e.HasIndex(c => c.SourceDocumentId).IsUnique();
         });
         b.Entity<ClaimLine>(e =>
         {

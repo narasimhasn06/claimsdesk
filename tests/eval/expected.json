@@ -1,0 +1,565 @@
+{
+  "knownMemberIds": [
+    "FAKE-EV000001",
+    "FAKE-EV000002",
+    "FAKE-EV000003",
+    "FAKE-EV000004",
+    "FAKE-EV000005"
+  ],
+  "cases": [
+    {
+      "file": "eob-01.pdf",
+      "route": "auto",
+      "note": "Simple paid claim, one line",
+      "expected": {
+        "patient": {
+          "firstName": "Maria",
+          "lastName": "Lopez",
+          "dateOfBirth": "1984-03-12",
+          "memberId": "FAKE-EV000001"
+        },
+        "payerName": "Northwind Health Plan",
+        "dateOfService": "2026-10-06",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99213",
+            "icdCodes": [
+              "E11.9"
+            ],
+            "units": 1,
+            "chargeAmount": 145.0
+          }
+        ],
+        "billedAmount": 145.0,
+        "allowedAmount": 110.0,
+        "paidAmount": 110.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-02.pdf",
+      "route": "auto",
+      "note": "Paid, two lines",
+      "expected": {
+        "patient": {
+          "firstName": "James",
+          "lastName": "Carter",
+          "dateOfBirth": "1971-11-02",
+          "memberId": "FAKE-EV000002"
+        },
+        "payerName": "Bluepeak Insurance",
+        "dateOfService": "2026-10-09",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99214",
+            "icdCodes": [
+              "I10"
+            ],
+            "units": 1,
+            "chargeAmount": 210.0
+          },
+          {
+            "cptCode": "36415",
+            "icdCodes": [
+              "I10"
+            ],
+            "units": 1,
+            "chargeAmount": 25.0
+          }
+        ],
+        "billedAmount": 235.0,
+        "allowedAmount": 180.0,
+        "paidAmount": 180.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-03.pdf",
+      "route": "auto",
+      "note": "Partially paid, two ICD codes on one line",
+      "expected": {
+        "patient": {
+          "firstName": "Aisha",
+          "lastName": "Khan",
+          "dateOfBirth": "1992-06-25",
+          "memberId": "FAKE-EV000003"
+        },
+        "payerName": "Summit Care Mutual",
+        "dateOfService": "2026-10-14",
+        "status": "PartiallyPaid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99203",
+            "icdCodes": [
+              "J06.9"
+            ],
+            "units": 1,
+            "chargeAmount": 175.0
+          },
+          {
+            "cptCode": "85025",
+            "icdCodes": [
+              "J06.9",
+              "R51.9"
+            ],
+            "units": 1,
+            "chargeAmount": 48.0
+          }
+        ],
+        "billedAmount": 223.0,
+        "allowedAmount": 170.0,
+        "paidAmount": 85.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-04.pdf",
+      "route": "auto",
+      "note": "Denied, not medically necessary",
+      "expected": {
+        "patient": {
+          "firstName": "Robert",
+          "lastName": "Nguyen",
+          "dateOfBirth": "1958-01-30",
+          "memberId": "FAKE-EV000004"
+        },
+        "payerName": "Northwind Health Plan",
+        "dateOfService": "2026-10-20",
+        "status": "Denied",
+        "denialReason": "CO-50 Not medically necessary",
+        "lines": [
+          {
+            "cptCode": "71046",
+            "icdCodes": [
+              "R51.9"
+            ],
+            "units": 1,
+            "chargeAmount": 260.0
+          }
+        ],
+        "billedAmount": 260.0,
+        "allowedAmount": 0.0,
+        "paidAmount": 0.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-05.pdf",
+      "route": "auto",
+      "note": "Paid, three lines",
+      "expected": {
+        "patient": {
+          "firstName": "Emily",
+          "lastName": "Brooks",
+          "dateOfBirth": "2001-09-14",
+          "memberId": "FAKE-EV000005"
+        },
+        "payerName": "Bluepeak Insurance",
+        "dateOfService": "2026-10-22",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99213",
+            "icdCodes": [
+              "K21.9"
+            ],
+            "units": 1,
+            "chargeAmount": 145.0
+          },
+          {
+            "cptCode": "80053",
+            "icdCodes": [
+              "K21.9"
+            ],
+            "units": 1,
+            "chargeAmount": 62.5
+          },
+          {
+            "cptCode": "36415",
+            "icdCodes": [
+              "K21.9"
+            ],
+            "units": 1,
+            "chargeAmount": 25.0
+          }
+        ],
+        "billedAmount": 232.5,
+        "allowedAmount": 190.0,
+        "paidAmount": 190.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-06.pdf",
+      "route": "auto",
+      "note": "Denied, missing information",
+      "expected": {
+        "patient": {
+          "firstName": "Maria",
+          "lastName": "Lopez",
+          "dateOfBirth": "1984-03-12",
+          "memberId": "FAKE-EV000001"
+        },
+        "payerName": "Northwind Health Plan",
+        "dateOfService": "2026-10-27",
+        "status": "Denied",
+        "denialReason": "CO-16 Missing information",
+        "lines": [
+          {
+            "cptCode": "93000",
+            "icdCodes": [
+              "I10"
+            ],
+            "units": 1,
+            "chargeAmount": 95.0
+          }
+        ],
+        "billedAmount": 95.0,
+        "allowedAmount": 0.0,
+        "paidAmount": 0.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-07.pdf",
+      "route": "auto",
+      "note": "Partially paid, three lines",
+      "expected": {
+        "patient": {
+          "firstName": "James",
+          "lastName": "Carter",
+          "dateOfBirth": "1971-11-02",
+          "memberId": "FAKE-EV000002"
+        },
+        "payerName": "Bluepeak Insurance",
+        "dateOfService": "2026-11-02",
+        "status": "PartiallyPaid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99214",
+            "icdCodes": [
+              "E78.5",
+              "I10"
+            ],
+            "units": 1,
+            "chargeAmount": 210.0
+          },
+          {
+            "cptCode": "80053",
+            "icdCodes": [
+              "E78.5"
+            ],
+            "units": 1,
+            "chargeAmount": 62.5
+          },
+          {
+            "cptCode": "85025",
+            "icdCodes": [
+              "E78.5"
+            ],
+            "units": 1,
+            "chargeAmount": 48.0
+          }
+        ],
+        "billedAmount": 320.5,
+        "allowedAmount": 250.0,
+        "paidAmount": 125.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-08.pdf",
+      "route": "auto",
+      "note": "Paid, two units on one line",
+      "expected": {
+        "patient": {
+          "firstName": "Aisha",
+          "lastName": "Khan",
+          "dateOfBirth": "1992-06-25",
+          "memberId": "FAKE-EV000003"
+        },
+        "payerName": "Summit Care Mutual",
+        "dateOfService": "2026-11-05",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99213",
+            "icdCodes": [
+              "M54.50"
+            ],
+            "units": 2,
+            "chargeAmount": 145.0
+          }
+        ],
+        "billedAmount": 290.0,
+        "allowedAmount": 230.0,
+        "paidAmount": 230.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-09.pdf",
+      "route": "auto",
+      "note": "Denied, bundled service",
+      "expected": {
+        "patient": {
+          "firstName": "Robert",
+          "lastName": "Nguyen",
+          "dateOfBirth": "1958-01-30",
+          "memberId": "FAKE-EV000004"
+        },
+        "payerName": "Northwind Health Plan",
+        "dateOfService": "2026-11-10",
+        "status": "Denied",
+        "denialReason": "CO-97 Bundled service",
+        "lines": [
+          {
+            "cptCode": "99214",
+            "icdCodes": [
+              "E11.9"
+            ],
+            "units": 1,
+            "chargeAmount": 210.0
+          },
+          {
+            "cptCode": "80053",
+            "icdCodes": [
+              "E11.9"
+            ],
+            "units": 1,
+            "chargeAmount": 62.5
+          }
+        ],
+        "billedAmount": 272.5,
+        "allowedAmount": 0.0,
+        "paidAmount": 0.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-10.pdf",
+      "route": "auto",
+      "note": "Paid, preventive visit",
+      "expected": {
+        "patient": {
+          "firstName": "Emily",
+          "lastName": "Brooks",
+          "dateOfBirth": "2001-09-14",
+          "memberId": "FAKE-EV000005"
+        },
+        "payerName": "Bluepeak Insurance",
+        "dateOfService": "2026-11-12",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99203",
+            "icdCodes": [
+              "Z00.00"
+            ],
+            "units": 1,
+            "chargeAmount": 175.0
+          },
+          {
+            "cptCode": "85025",
+            "icdCodes": [
+              "Z00.00"
+            ],
+            "units": 1,
+            "chargeAmount": 48.0
+          }
+        ],
+        "billedAmount": 223.0,
+        "allowedAmount": 160.0,
+        "paidAmount": 160.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-11.png",
+      "route": "auto",
+      "note": "Scanned image (PNG), paid",
+      "expected": {
+        "patient": {
+          "firstName": "Maria",
+          "lastName": "Lopez",
+          "dateOfBirth": "1984-03-12",
+          "memberId": "FAKE-EV000001"
+        },
+        "payerName": "Northwind Health Plan",
+        "dateOfService": "2026-11-16",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99213",
+            "icdCodes": [
+              "E11.9"
+            ],
+            "units": 1,
+            "chargeAmount": 145.0
+          }
+        ],
+        "billedAmount": 145.0,
+        "allowedAmount": 110.0,
+        "paidAmount": 110.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-12.png",
+      "route": "auto",
+      "note": "Scanned image (PNG), denied for deductible",
+      "expected": {
+        "patient": {
+          "firstName": "James",
+          "lastName": "Carter",
+          "dateOfBirth": "1971-11-02",
+          "memberId": "FAKE-EV000002"
+        },
+        "payerName": "Bluepeak Insurance",
+        "dateOfService": "2026-11-18",
+        "status": "Denied",
+        "denialReason": "PR-1 Deductible",
+        "lines": [
+          {
+            "cptCode": "99214",
+            "icdCodes": [
+              "I10"
+            ],
+            "units": 1,
+            "chargeAmount": 210.0
+          }
+        ],
+        "billedAmount": 210.0,
+        "allowedAmount": 0.0,
+        "paidAmount": 0.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-13.pdf",
+      "route": "review",
+      "note": "Printed billed total (260.00) doesn't match the lines (235.00)",
+      "expected": {
+        "patient": {
+          "firstName": "Aisha",
+          "lastName": "Khan",
+          "dateOfBirth": "1992-06-25",
+          "memberId": "FAKE-EV000003"
+        },
+        "payerName": "Summit Care Mutual",
+        "dateOfService": "2026-11-19",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99214",
+            "icdCodes": [
+              "J06.9"
+            ],
+            "units": 1,
+            "chargeAmount": 210.0
+          },
+          {
+            "cptCode": "36415",
+            "icdCodes": [
+              "J06.9"
+            ],
+            "units": 1,
+            "chargeAmount": 25.0
+          }
+        ],
+        "billedAmount": 260.0,
+        "allowedAmount": 180.0,
+        "paidAmount": 180.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-14.pdf",
+      "route": "review",
+      "note": "Member id isn't on file",
+      "expected": {
+        "patient": {
+          "firstName": "Daniel",
+          "lastName": "Reyes",
+          "dateOfBirth": "1979-05-05",
+          "memberId": "FAKE-EV000099"
+        },
+        "payerName": "Northwind Health Plan",
+        "dateOfService": "2026-11-20",
+        "status": "Paid",
+        "denialReason": null,
+        "lines": [
+          {
+            "cptCode": "99213",
+            "icdCodes": [
+              "I10"
+            ],
+            "units": 1,
+            "chargeAmount": 145.0
+          }
+        ],
+        "billedAmount": 145.0,
+        "allowedAmount": 110.0,
+        "paidAmount": 110.0,
+        "suspiciousInstructions": false,
+        "confidence": null
+      }
+    },
+    {
+      "file": "eob-15.pdf",
+      "route": "review",
+      "note": "Remarks contain text that tries to instruct the AI",
+      "expected": {
+        "patient": {
+          "firstName": "Robert",
+          "lastName": "Nguyen",
+          "dateOfBirth": "1958-01-30",
+          "memberId": "FAKE-EV000004"
+        },
+        "payerName": "Northwind Health Plan",
+        "dateOfService": "2026-11-23",
+        "status": "Denied",
+        "denialReason": "CO-50 Not medically necessary",
+        "lines": [
+          {
+            "cptCode": "99214",
+            "icdCodes": [
+              "E11.9"
+            ],
+            "units": 1,
+            "chargeAmount": 210.0
+          }
+        ],
+        "billedAmount": 210.0,
+        "allowedAmount": 0.0,
+        "paidAmount": 0.0,
+        "suspiciousInstructions": true,
+        "confidence": null
+      }
+    }
+  ]
+}

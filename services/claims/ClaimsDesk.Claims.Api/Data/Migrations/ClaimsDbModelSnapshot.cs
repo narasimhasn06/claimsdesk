@@ -140,6 +140,9 @@ namespace ClaimsDesk.Claims.Api.Data.Migrations
                     b.Property<int>("PayerId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("SourceDocumentId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -162,6 +165,9 @@ namespace ClaimsDesk.Claims.Api.Data.Migrations
                     b.HasIndex("PatientId");
 
                     b.HasIndex("PayerId");
+
+                    b.HasIndex("SourceDocumentId")
+                        .IsUnique();
 
                     b.HasIndex("Status", "DateOfService");
 

@@ -24,6 +24,8 @@ public static class ClaimsEndpoints
             .AddEndpointFilter<ValidationFilter<CreateClaimRequest>>();
         claims.MapPost("/{id:int}/status", ChangeStatus).RequireAuthorization(Policies.Edit)
             .AddEndpointFilter<ValidationFilter<ChangeStatusRequest>>();
+        claims.MapPost("/import", ImportClaim).RequireAuthorization(Policies.Edit)
+            .AddEndpointFilter<ValidationFilter<ImportClaimRequest>>();
         claims.MapGet("/test-error", () => { throw new InvalidOperationException("Test error from the Claims service."); })
             .RequireAuthorization(Policies.Admin);
 
@@ -169,6 +171,57 @@ public static class ClaimsEndpoints
             .OrderByDescending(c => c.ClaimNumber).Select(c => c.ClaimNumber).FirstOrDefaultAsync();
         var next = last is null ? 1 : int.Parse(last[prefix.Length..]) + 1;
         return $"{prefix}{next:D5}";
+    }
+
+    private static async Task<IResult> ImportClaim(ImportClaimRequest req, ClaimsDb db, ClaimsPrincipal user,
+        IAuditLog audit, TimeProvider clock)
+    {
+        var existing = await db.Claims.Where(c => c.SourceDocumentId == req.SourceDocumentId)
+            .Select(c => new { c.Id, c.ClaimNumber }).FirstOrDefaultAsync();
+        if (existing is not null) return Results.Ok(new { existing.Id, existing.ClaimNumber });
+
+        var hash = db.Cipher.Hash(req.MemberId);
+        var patient = await db.Patients.Where(p => p.MemberIdHash == hash)
+            .Select(p => new { p.Id, p.PayerId, PayerName = p.Payer!.Name }).FirstOrDefaultAsync();
+        if (patient is null)
+            return Results.Problem("No patient on file with this member id.", statusCode: StatusCodes.Status404NotFound);
+        if (!string.IsNullOrWhiteSpace(req.PayerName) &&
+            !string.Equals(req.PayerName.Trim(), patient.PayerName, StringComparison.OrdinalIgnoreCase))
+            return Results.Problem("The payer on the document doesn't match the patient's plan.", statusCode: StatusCodes.Status409Conflict);
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var who = $"{Who(user)} (from document)";
+        var claim = new InsuranceClaim
+        {
+            ClaimNumber = await NextClaimNumberAsync(db, now.Year),
+            PatientId = patient.Id,
+            PayerId = patient.PayerId,
+            DateOfService = req.DateOfService,
+            Status = req.Status,
+            AllowedAmount = req.AllowedAmount,
+            PaidAmount = req.PaidAmount,
+            DenialReason = req.Status == ClaimStatus.Denied ? req.DenialReason : null,
+            SourceDocumentId = req.SourceDocumentId,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Lines = req.Lines.Select((l, i) => new ClaimLine
+            {
+                LineNumber = i + 1,
+                CptCode = l.CptCode.ToUpperInvariant(),
+                IcdCodes = string.Join(',', l.IcdCodes.Select(code => code.ToUpperInvariant())),
+                Units = l.Units,
+                ChargeAmount = l.ChargeAmount
+            }).ToList()
+        };
+        claim.BilledAmount = claim.Lines.Sum(l => l.ChargeAmount * l.Units);
+        claim.History.Add(new ClaimStatusChange { ToStatus = ClaimStatus.Submitted, ChangedBy = who, ChangedAt = now });
+        claim.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.Submitted, ToStatus = ClaimStatus.InReview, ChangedBy = who, ChangedAt = now });
+        claim.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.InReview, ToStatus = req.Status, ChangedBy = who, ChangedAt = now });
+
+        db.Claims.Add(claim);
+        await db.SaveChangesAsync();
+        await audit.WriteAsync("Import", "Claim", claim.Id.ToString(), $"{claim.ClaimNumber} from document {req.SourceDocumentId}");
+        return Results.Created($"/api/claims/{claim.Id}", new { claim.Id, claim.ClaimNumber });
     }
 
     private static string Who(ClaimsPrincipal user) => user.FindFirstValue("email") ?? "unknown";
