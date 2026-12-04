@@ -8,6 +8,8 @@ using ClaimsDesk.Shared.Logging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddClaimsDeskLogging<IdentityDb>("gateway");
@@ -16,7 +18,9 @@ builder.Services.AddDbContext<IdentityDb>(o => o.UseNpgsql(
     builder.Configuration.GetConnectionString("Identity"),
     npg => npg.MigrationsHistoryTable("__EFMigrationsHistory", "identity")));
 
-builder.Services.AddDataProtection();
+builder.Services.AddDataProtection()
+    .SetApplicationName("ClaimsDesk")
+    .PersistKeysToDbContext<IdentityDb>();
 builder.Services.AddIdentityCore<AppUser>(o =>
     {
         o.User.RequireUniqueEmail = true;
@@ -36,6 +40,14 @@ builder.Services.AddClaimsDeskErrors();
 builder.Services.AddClaimsDeskAudit<IdentityDb>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddSingleton<MfaTokens>();
+var proxyHops = builder.Configuration.GetValue<int>("Proxy:Hops");          // 0 locally, 2 on Render (Vercel + Render)
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = Math.Max(proxyHops, 1);
+    o.KnownIPNetworks.Clear();      // the proxies' addresses aren't fixed; trust exactly proxyHops entries
+    o.KnownProxies.Clear();
+});
 
 var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
@@ -55,6 +67,8 @@ builder.Services.AddRateLimiter(o =>
 builder.Services.AddReverseProxy().LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
 var app = builder.Build();
+
+if (proxyHops > 0) app.UseForwardedHeaders();
 
 app.UseCorrelationId();
 app.UseClaimsDeskErrors();

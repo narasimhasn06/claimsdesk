@@ -28,6 +28,8 @@ services:
       Alerts__DenialWebhookUrl: ${DENIAL_WEBHOOK_URL:-http://n8n:5678/webhook/claim-denied}
       Alerts__WebhookSecret: ${WEBHOOK_SECRET:?set WEBHOOK_SECRET in .env}
       Alerts__BaseUrl: ${APP_BASE_URL:-http://localhost:5173}
+      Support__Email: ${SUPPORT_EMAIL:-}
+      Support__SlackWebhookUrl: ${SUPPORT_SLACK_WEBHOOK_URL:-}
     depends_on: { postgres: { condition: service_healthy } }
 
   documents-api:

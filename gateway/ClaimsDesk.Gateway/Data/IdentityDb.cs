@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ClaimsDesk.Shared.Data;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 
 namespace ClaimsDesk.Gateway.Data;
 
@@ -20,15 +22,17 @@ public sealed class RefreshToken
     public DateTime? RevokedAt { get; set; }
 }
 
-public sealed class IdentityDb(DbContextOptions<IdentityDb> options) : IdentityDbContext<AppUser>(options)
+public sealed class IdentityDb(DbContextOptions<IdentityDb> options) : IdentityDbContext<AppUser>(options), IDataProtectionKeyContext
 {
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
         b.HasDefaultSchema("identity");
         b.AddOpsTables();
+        b.Entity<DataProtectionKey>().ToTable("data_protection_keys");
         b.Entity<RefreshToken>(e =>
         {
             e.ToTable("refresh_tokens");

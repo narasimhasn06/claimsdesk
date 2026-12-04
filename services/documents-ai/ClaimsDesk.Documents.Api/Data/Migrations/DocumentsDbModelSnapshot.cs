@@ -105,6 +105,21 @@ namespace ClaimsDesk.Documents.Api.Data.Migrations
                     b.ToTable("documents", "documents");
                 });
 
+            modelBuilder.Entity("ClaimsDesk.Documents.Api.Data.StoredFile", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("stored_files", "documents");
+                });
+
             modelBuilder.Entity("ClaimsDesk.Shared.Data.AuditEntry", b =>
                 {
                     b.Property<long>("Id")

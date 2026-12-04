@@ -73,12 +73,15 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, IConfiguration conf
         if (!s.Enabled || !s.ErrorAlerts || fresh.Count == 0) return;
 
         var toSend = new List<IGrouping<string, ErrorRow>>();
-        foreach (var group in fresh.GroupBy(r => AlertRules.ErrorKey(r.Service, r.Message)))
-        {
-            var last = await db.History.Where(h => h.Kind == "Error" && h.Key == group.Key && h.Result == "Sent")
-                .MaxAsync(h => (DateTime?)h.At, ct);
-            if (!AlertRules.IsThrottled(last, now, s.ThrottleMinutes)) toSend.Add(group);
-        }
+         var perRequest = fresh
+            .GroupBy(r => r.CorrelationId ?? $"row:{r.Service}:{r.Id}")
+            .Select(g => g.OrderBy(r => AlertRules.IsRequestSummary(r.Message))
+                          .ThenBy(r => r.Service == "gateway")
+                          .ThenBy(r => r.Id)
+                          .First())
+            .ToList();
+
+        foreach (var group in perRequest.GroupBy(r => AlertRules.ErrorKey(r.Service, r.Message)))
         if (toSend.Count == 0) return;
 
         var subject = $"[ClaimsDesk] {toSend.Count} new error type{(toSend.Count == 1 ? "" : "s")}";
@@ -89,7 +92,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, IConfiguration conf
             body.AppendLine($"- {first.Service}: {group.Count()}x, first at {first.At:yyyy-MM-dd HH:mm:ss} UTC, correlation id {first.CorrelationId ?? "none"}");
             body.AppendLine($"  {Shorten(first.Message, 200)}");
         }
-        var rowsToRecord = toSend.Select(g => (Key: g.Key, Subject: g.Key)).ToList();
+        var rowsToRecord = toSend.Select(g => (Key: g.Key, Subject: $"{g.First().Service}: {Shorten(g.First().Message, 150)}")).ToList();
         await SendAndRecordAsync(db, mail, "Error", rowsToRecord, subject, body.ToString(), now, ct);
     }
 
@@ -100,8 +103,9 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, IConfiguration conf
         var last = await db.History.Where(h => h.Kind == "ReviewQueue").MaxAsync(h => (DateTime?)h.At, ct);
         if (last is { } at && now - at < QueueRepeat) return;      // remind every few hours, not every minute
 
-        var subject = $"[ClaimsDesk] {waiting} documents have waited over {s.QueueMaxHours} h for review";
-        var body = $"{waiting} documents have been in the review queue for more than {s.QueueMaxHours} hours (the limit is {s.QueueMaxItems}).\n\n" +
+        var docs = waiting == 1 ? "1 document" : $"{waiting} documents";
+        var subject = $"[ClaimsDesk] {docs} waited over {AlertRules.Hours(s.QueueMaxHours)} for review";
+        var body = $"{docs} {(waiting == 1 ? "has" : "have")} been in the review queue for more than {AlertRules.Hours(s.QueueMaxHours)} (the limit is {s.QueueMaxItems}).\n\n" +
                    $"Open the queue: {options.Value.BaseUrl.TrimEnd('/')}/review\n";
         await SendAndRecordAsync(db, mail, "ReviewQueue", [("ReviewQueue", subject)], subject, body, now, ct);
     }

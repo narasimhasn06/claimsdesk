@@ -15,3 +15,9 @@ public sealed class SmtpOptions
     public string Password { get; set; } = "";
     public string From { get; set; } = "alerts@claimsdesk.local";
 }
+
+public sealed class SupportOptions
+{
+    public string Email { get; set; } = "";            // where reports go; empty = the active alert recipients
+    public string SlackWebhookUrl { get; set; } = "";   // Slack incoming webhook; empty = email only
+}

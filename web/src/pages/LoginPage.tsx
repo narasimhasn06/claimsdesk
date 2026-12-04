@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
 import { mfaSetup, useAuth } from '../lib/session'
+const demoEmail = import.meta.env.VITE_DEMO_EMAIL as string | undefined
+const demoPassword = import.meta.env.VITE_DEMO_PASSWORD as string | undefined
 
 type Step =
   | { kind: 'password' }
@@ -79,6 +81,16 @@ export default function LoginPage() {
 
         {(step.kind === 'setup' || step.kind === 'verify') && (
           <form onSubmit={submitCode} className="space-y-4">
+            {demoEmail && demoPassword && (
+              <button type="button" disabled={busy}
+                onClick={() => void run(async () => {
+                  const r = await login(demoEmail, demoPassword)
+                  if (r.done) navigate('/', { replace: true })
+                })}
+                className="w-full rounded-lg border border-line px-3 py-2 text-sm hover:bg-sunken">
+                Try the demo (read-only)
+              </button>
+            )}
             {step.kind === 'setup' ? (
               <div className="space-y-3 text-sm">
                 <p>Your role needs two-step sign-in. Scan this with an authenticator app such as Microsoft Authenticator or Google Authenticator.</p>

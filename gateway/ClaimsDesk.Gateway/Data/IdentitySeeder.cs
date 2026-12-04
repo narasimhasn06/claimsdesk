@@ -29,6 +29,20 @@ public static class IdentitySeeder
             await users.SetLockoutEndDateAsync(bg, DateTimeOffset.UtcNow.AddYears(100));
         }
 
+        var demoPassword = config["Seed:DemoViewerPassword"];
+        if (!string.IsNullOrWhiteSpace(demoPassword))
+        {
+            const string demoEmail = "demo@summitbilling.test";
+            var demoUser = await users.FindByEmailAsync(demoEmail);
+            if (demoUser is null)
+            {
+                demoUser = new AppUser { UserName = demoEmail, Email = demoEmail, EmailConfirmed = true, DisplayName = "Demo Visitor" };
+                Check(await users.CreateAsync(demoUser, demoPassword));
+                await users.AddToRoleAsync(demoUser, Roles.Viewer);
+            }
+            await users.SetLockoutEnabledAsync(demoUser, false);   // a public login must not be lockable by strangers
+        }
+
         var password = config["Seed:DefaultPassword"];
         if (string.IsNullOrWhiteSpace(password)) return;   // no demo users without a configured password
 

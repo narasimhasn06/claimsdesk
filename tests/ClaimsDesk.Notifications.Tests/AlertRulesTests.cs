@@ -58,4 +58,16 @@ public class AlertRulesTests
     [InlineData(null, false)]
     public void Email_validation(string? email, bool expected) =>
         Assert.Equal(expected, AlertRules.IsValidEmail(email));
+
+    [Theory]
+    [InlineData("HTTP \"GET\" \"/api/claims/test-error\" responded 500 in 1.7 ms", true)]
+    [InlineData("An unhandled exception has occurred while executing the request.", false)]
+    public void Request_summary_lines_are_recognised(string message, bool expected) =>
+        Assert.Equal(expected, AlertRules.IsRequestSummary(message));
+
+    [Theory]
+    [InlineData(1, "1 hour")]
+    [InlineData(4, "4 hours")]
+    public void Hours_read_naturally(int n, string expected) =>
+        Assert.Equal(expected, AlertRules.Hours(n));
 }

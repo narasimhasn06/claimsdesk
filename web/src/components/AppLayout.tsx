@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet } from 'react-router'
 import { canEdit, useAuth } from '../lib/session'
 import { useTheme, type Theme } from '../lib/theme'
+import ReportProblem from './ReportProblem'
 
 export default function AppLayout() {
   const { user, ready, logout } = useAuth()
@@ -36,6 +37,7 @@ export default function AppLayout() {
               <option value="dark">Dark</option>
             </select>
             <span className="hidden text-sm text-muted sm:inline">{user.name} · {user.roles.join(', ')}</span>
+            <ReportProblem />
             <button onClick={logout} className="rounded-lg px-2 py-1 text-sm hover:bg-sunken">Sign out</button>
           </div>
         </header>

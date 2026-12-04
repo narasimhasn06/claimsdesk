@@ -22,10 +22,14 @@ public static class AlertRules
 
     public static bool QueueNeedsAlert(int waiting, int maxItems) => waiting > maxItems;
 
+    /// <summary>A request log line (HTTP "GET" "/x" responded 500 in 1.7 ms) only repeats what the exception says.</summary>
+    public static bool IsRequestSummary(string message) => message.StartsWith("HTTP ", StringComparison.Ordinal);
+
+    public static string Hours(int n) => n == 1 ? "1 hour" : $"{n} hours";
     public static bool IsValidEmail(string? email)
     {
         if (string.IsNullOrWhiteSpace(email) || email.Length > 254) return false;
         // No trimming here: the endpoint trims first, so text with spaces around it is a mistake to reject.
         return MailAddress.TryCreate(email, out var parsed) && parsed.Address == email;
-    }
+    }    
 }

@@ -87,9 +87,9 @@ export default function ReviewPage() {
         <Card title="Original document" className="lg:sticky lg:top-4 lg:self-start">
           {file.isLoading && <Skeleton className="h-96 w-full" />}
           {file.error && <ErrorNote message={(file.error as Error).message} />}
-          {url && (d.contentType === 'application/pdf'
+          <div data-private>{url && (d.contentType === 'application/pdf'
             ? <iframe title="Original document" src={url} className="h-[70vh] w-full rounded-lg border border-line" />
-            : <img alt="Original document" src={url} className="max-h-[70vh] w-full rounded-lg border border-line object-contain" />)}
+            : <img alt="Original document" src={url} className="max-h-[70vh] w-full rounded-lg border border-line object-contain" />)}</div>
         </Card>
         <ReviewForm key={d.id} doc={d} />
       </div>
@@ -136,6 +136,7 @@ function ReviewForm({ doc }: { doc: DocDetail }) {
 
       <fieldset disabled={locked} className="space-y-4">
         <Card title="Patient and plan">
+          <div data-private>
           <div className="grid gap-1 sm:grid-cols-2">
             <Field label="First name" flagged={low('patientName')}><input className={fieldClass} value={form.firstName} onChange={e => set('firstName', e.target.value)} /></Field>
             <Field label="Last name" flagged={low('patientName')}><input className={fieldClass} value={form.lastName} onChange={e => set('lastName', e.target.value)} /></Field>
@@ -143,7 +144,7 @@ function ReviewForm({ doc }: { doc: DocDetail }) {
             <Field label="Member ID" flagged={low('memberId')}><input className={fieldClass} value={form.memberId} onChange={e => set('memberId', e.target.value)} /></Field>
             <Field label="Payer" flagged={low('payerName')}><input className={fieldClass} value={form.payerName} onChange={e => set('payerName', e.target.value)} /></Field>
             <Field label="Date of service" flagged={low('dateOfService')}><input type="date" className={fieldClass} value={form.dateOfService} onChange={e => set('dateOfService', e.target.value)} /></Field>
-          </div>
+          </div></div>
         </Card>
 
         <Card title="Service lines">

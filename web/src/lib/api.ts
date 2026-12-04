@@ -1,5 +1,8 @@
 import { getAccessToken, refreshSession } from './session'
 
+let lastCorrelationId: string | null = null
+export const getLastCorrelationId = () => lastCorrelationId
+
 export class ApiError extends Error {
   status: number
   details: string[]
@@ -26,6 +29,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   }
   let res = await send()
   if (res.status === 401 && (await refreshSession())) res = await send()   // token expired: refresh once, retry
+  lastCorrelationId = res.headers.get('X-Correlation-Id') ?? lastCorrelationId
   if (!res.ok) throw await toError(res)
   return res
 }
@@ -53,6 +57,15 @@ export function apiUpload<T>(path: string, file: File): Promise<T> {
 export function apiSend<T>(method: 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   return api<T>(path, {
     method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+}
+
+/** For endpoints that answer 204 No Content. */
+export async function apiAction(path: string, body?: unknown): Promise<void> {
+  await request(path, {
+    method: 'POST',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })

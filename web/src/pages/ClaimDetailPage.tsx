@@ -4,6 +4,8 @@ import { api } from '../lib/api'
 import { formatDate, formatDateTime, formatMoney, statusLabel } from '../lib/format'
 import type { ClaimDetail } from '../lib/types'
 import { Card, ErrorNote, PageHeader, Skeleton, StatusChip } from '../components/ui'
+import ChangeStatus from '../components/ChangeStatus'
+import { canEdit, useAuth } from '../lib/session'
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div><dt className="text-label text-muted">{label}</dt><dd className="text-lg font-semibold tabular-nums">{value}</dd></div>
@@ -11,6 +13,7 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
 
 export default function ClaimDetailPage() {
   const { id } = useParams()
+  const { user } = useAuth()
   const { data: c, isLoading, error } = useQuery({ queryKey: ['claim', id], queryFn: () => api<ClaimDetail>(`/api/claims/${id}`) })
 
   if (error) return <ErrorNote message={(error as Error).message} />
@@ -30,23 +33,27 @@ export default function ClaimDetailPage() {
         </dl>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Patient">
-          {c.patient
-            ? <p>{c.patient.firstName} {c.patient.lastName}<br /><span className="text-sm text-muted">Born {formatDate(c.patient.dateOfBirth)} · Member {c.patient.memberId}</span></p>
-            : <p className="text-sm text-muted">Patient details are hidden for your role.</p>}
-        </Card>
-        <Card title="Status history">
-          <ol className="space-y-2 text-sm">
-            {c.history.map((h, i) => (
-              <li key={i} className="flex flex-wrap justify-between gap-2">
-                <span>{h.fromStatus ? `${statusLabel(h.fromStatus)} → ` : ''}<strong>{statusLabel(h.toStatus)}</strong>{h.note ? ` — ${h.note}` : ''}</span>
-                <span className="text-muted">{h.changedBy} · {formatDateTime(h.changedAt)}</span>
-              </li>
-            ))}
-          </ol>
-        </Card>
+      <div data-private>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card title="Patient">
+            {c.patient
+              ? <p>{c.patient.firstName} {c.patient.lastName}<br /><span className="text-sm text-muted">Born {formatDate(c.patient.dateOfBirth)} · Member {c.patient.memberId}</span></p>
+              : <p className="text-sm text-muted">Patient details are hidden for your role.</p>}
+          </Card>
+          <Card title="Status history">
+            <ol className="space-y-2 text-sm">
+              {c.history.map((h, i) => (
+                <li key={i} className="flex flex-wrap justify-between gap-2">
+                  <span>{h.fromStatus ? `${statusLabel(h.fromStatus)} → ` : ''}<strong>{statusLabel(h.toStatus)}</strong>{h.note ? ` — ${h.note}` : ''}</span>
+                  <span className="text-muted">{h.changedBy} · {formatDateTime(h.changedAt)}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
       </div>
+
+      {canEdit(user) && <ChangeStatus key={c.status} claimId={c.id} status={c.status} billed={c.billedAmount} />}
 
       <Card title="Service lines" className="overflow-x-auto">
         <table className="w-full text-left text-sm">

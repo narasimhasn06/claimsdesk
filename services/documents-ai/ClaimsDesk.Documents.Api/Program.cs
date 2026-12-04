@@ -25,7 +25,7 @@ builder.Services.AddClaimsDeskJwt(builder.Configuration);
 builder.Services.AddClaimsDeskErrors();
 builder.Services.AddClaimsDeskAudit<DocumentsDb>();
 builder.Services.AddClaimsDeskAi(builder.Configuration);
-builder.Services.AddSingleton<FileStore>();
+builder.Services.AddScoped<FileStore>();
 builder.Services.AddScoped<DocumentExtractor>();
 builder.Services.AddScoped<DocumentProcessor>();
 builder.Services.AddScoped<DocumentIntake>();

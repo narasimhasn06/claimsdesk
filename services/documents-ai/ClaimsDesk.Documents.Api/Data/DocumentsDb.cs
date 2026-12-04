@@ -35,10 +35,18 @@ public sealed class Document
     public DateTime? ReviewedAt { get; set; }
 }
 
+public sealed class StoredFile
+{
+    public string Name { get; set; } = "";
+    public byte[] Content { get; set; } = [];   // already encrypted by FileStore
+}
+
+
 public sealed class DocumentsDb(DbContextOptions<DocumentsDb> options, FieldCipher cipher) : DbContext(options)
 {
     public DbSet<Document> Documents => Set<Document>();
-
+    public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+       
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasDefaultSchema("documents");
@@ -57,6 +65,12 @@ public sealed class DocumentsDb(DbContextOptions<DocumentsDb> options, FieldCiph
             e.Property(d => d.Source).HasMaxLength(20);
             e.Property(d => d.AiModel).HasMaxLength(80);
             e.Property(d => d.ReviewReasons).HasMaxLength(4000);
+        });
+        b.Entity<StoredFile>(e =>
+        {
+            e.ToTable("stored_files");
+            e.HasKey(f => f.Name);
+            e.Property(f => f.Name).HasMaxLength(64);
         });
     }
 }
