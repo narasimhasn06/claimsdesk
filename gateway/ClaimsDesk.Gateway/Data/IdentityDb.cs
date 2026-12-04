@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ClaimsDesk.Shared.Data;
-using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
-
 namespace ClaimsDesk.Gateway.Data;
 
 public sealed class AppUser : IdentityUser
