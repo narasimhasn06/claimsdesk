@@ -1,0 +1,61 @@
+using ClaimsDesk.Notifications.Api.Alerts;
+
+namespace ClaimsDesk.Notifications.Tests;
+
+public class AlertRulesTests
+{
+    [Fact]
+    public void Errors_that_differ_only_in_numbers_or_ids_share_a_key()
+    {
+        var a = AlertRules.ErrorKey("claims", "Claim 41 failed for payer 7");
+        var b = AlertRules.ErrorKey("claims", "Claim 977 failed for payer 12");
+        Assert.Equal(a, b);
+
+        var c = AlertRules.ErrorKey("documents", "No file 3f2504e0-4f89-11d3-9a0c-0305e82c3301");
+        var d = AlertRules.ErrorKey("documents", "No file 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d");
+        Assert.Equal(c, d);
+    }
+
+    [Fact]
+    public void Different_services_or_messages_get_different_keys()
+    {
+        Assert.NotEqual(AlertRules.ErrorKey("claims", "Boom"), AlertRules.ErrorKey("documents", "Boom"));
+        Assert.NotEqual(AlertRules.ErrorKey("claims", "Boom"), AlertRules.ErrorKey("claims", "Crash"));
+    }
+
+    [Fact]
+    public void Only_the_first_line_and_a_limited_length_count()
+    {
+        var withTrace = AlertRules.ErrorKey("claims", "Boom\n   at Some.Stack.Trace()");
+        Assert.Equal(AlertRules.ErrorKey("claims", "Boom"), withTrace);
+        Assert.True(AlertRules.ErrorKey("claims", new string('x', 500)).Length <= "claims:".Length + 120);
+    }
+
+    [Fact]
+    public void Throttle_blocks_inside_the_window_and_allows_after_it()
+    {
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        Assert.False(AlertRules.IsThrottled(null, now, 15));
+        Assert.True(AlertRules.IsThrottled(now.AddMinutes(-14), now, 15));
+        Assert.False(AlertRules.IsThrottled(now.AddMinutes(-15), now, 15));
+        Assert.False(AlertRules.IsThrottled(now.AddHours(-3), now, 15));
+    }
+
+    [Theory]
+    [InlineData(5, 5, false)]
+    [InlineData(6, 5, true)]
+    [InlineData(0, 0, false)]
+    [InlineData(1, 0, true)]
+    public void Queue_alert_needs_more_than_the_limit(int waiting, int max, bool expected) =>
+        Assert.Equal(expected, AlertRules.QueueNeedsAlert(waiting, max));
+
+    [Theory]
+    [InlineData("admin@example.com", true)]
+    [InlineData("  admin@example.com  ", false)]
+    [InlineData("no-at-sign", false)]
+    [InlineData("Name <a@b.com>", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Email_validation(string? email, bool expected) =>
+        Assert.Equal(expected, AlertRules.IsValidEmail(email));
+}

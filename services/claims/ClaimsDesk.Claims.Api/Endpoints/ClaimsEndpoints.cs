@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ClaimsDesk.Claims.Api.Contracts;
 using ClaimsDesk.Claims.Api.Data;
 using ClaimsDesk.Claims.Api.Domain;
+using ClaimsDesk.Claims.Api.Notifications;
 using ClaimsDesk.Shared.Audit;
 using ClaimsDesk.Shared.Auth;
 using ClaimsDesk.Shared.Validation;
@@ -123,10 +124,10 @@ public static class ClaimsEndpoints
         return Results.Created($"/api/claims/{claim.Id}", new { claim.Id, claim.ClaimNumber, claim.BilledAmount });
     }
 
-    private static async Task<IResult> ChangeStatus(int id, ChangeStatusRequest req, ClaimsDb db, ClaimsPrincipal user,
-        IAuditLog audit, TimeProvider clock)
+        private static async Task<IResult> ChangeStatus(int id, ChangeStatusRequest req, ClaimsDb db, ClaimsPrincipal user,
+        IAuditLog audit, TimeProvider clock, DenialNotifier notifier, CancellationToken ct)
     {
-        var claim = await db.Claims.FirstOrDefaultAsync(c => c.Id == id);
+        var claim = await db.Claims.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (claim is null) return Results.NotFound();
         if (!ClaimRules.CanMove(claim.Status, req.Status))
             return Results.Problem($"A claim can't move from {claim.Status} to {req.Status}.", statusCode: StatusCodes.Status409Conflict);
@@ -148,12 +149,18 @@ public static class ClaimsEndpoints
         }
         claim.DenialReason = req.Status == ClaimStatus.Denied ? req.DenialReason : null;
 
-        try { await db.SaveChangesAsync(); }
+        try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException)
         {
             return Results.Problem("Someone else changed this claim. Reload it and try again.", statusCode: StatusCodes.Status409Conflict);
         }
         await audit.WriteAsync("StatusChange", "Claim", id.ToString(), $"{from} -> {req.Status}");
+
+        if (req.Status == ClaimStatus.Denied && from != ClaimStatus.Denied)     // only a real change to Denied alerts
+        {
+            var payerName = await db.Payers.Where(p => p.Id == claim.PayerId).Select(p => p.Name).FirstAsync(ct);
+            await notifier.SendAsync(claim.Id, claim.ClaimNumber, payerName, claim.DenialReason, ct);
+        }
         return Results.NoContent();
     }
 
@@ -175,7 +182,7 @@ public static class ClaimsEndpoints
     }
 
     private static async Task<IResult> ImportClaim(ImportClaimRequest req, ClaimsDb db, ClaimsPrincipal user,
-        IAuditLog audit, TimeProvider clock)
+        IAuditLog audit, TimeProvider clock, DenialNotifier notifier, CancellationToken ct)
     {
         var existing = await db.Claims.Where(c => c.SourceDocumentId == req.SourceDocumentId)
             .Select(c => new { c.Id, c.ClaimNumber }).FirstOrDefaultAsync();
@@ -221,6 +228,11 @@ public static class ClaimsEndpoints
 
         db.Claims.Add(claim);
         await db.SaveChangesAsync();
+        if (claim.Status == ClaimStatus.Denied)
+        {
+            var payerName = await db.Payers.Where(p => p.Id == claim.PayerId).Select(p => p.Name).FirstAsync(ct);
+            await notifier.SendAsync(claim.Id, claim.ClaimNumber, payerName, claim.DenialReason, ct);
+        }
         await audit.WriteAsync("Import", "Claim", claim.Id.ToString(), $"{claim.ClaimNumber} from document {req.SourceDocumentId}");
         return Results.Created($"/api/claims/{claim.Id}", new { claim.Id, claim.ClaimNumber });
     }

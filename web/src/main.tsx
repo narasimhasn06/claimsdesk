@@ -10,8 +10,8 @@ import ClaimsPage from './pages/ClaimsPage'
 import ClaimDetailPage from './pages/ClaimDetailPage'
 import ReviewQueuePage from './pages/ReviewQueuePage'
 import ReviewPage from './pages/ReviewPage'
-import ComingSoon from './pages/ComingSoon'
 import './index.css'
+import SettingsPage from './pages/SettingsPage'
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -23,7 +23,7 @@ const router = createBrowserRouter([
       { path: '/claims/:id', element: <ClaimDetailPage /> },
       { path: '/review', element: <ReviewQueuePage /> },
       { path: '/review/:id', element: <ReviewPage /> },
-      { path: '/settings', element: <ComingSoon title="Settings" day={5} /> },
+      { path: '/settings', element: <SettingsPage /> },
     ],
   },
 ])

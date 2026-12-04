@@ -2,12 +2,13 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using ClaimsDesk.Documents.Api.Extraction;
 using ClaimsDesk.Shared.Logging;
+using ClaimsDesk.Documents.Api.Intake;
 
 namespace ClaimsDesk.Documents.Api.Clients;
 
 public sealed record ImportResult(bool Ok, int? ClaimId, string? Problem);
 
-public sealed class ClaimsClient(HttpClient http, IHttpContextAccessor context)
+public sealed class ClaimsClient(HttpClient http, IHttpContextAccessor context, ServiceTokens tokens)
 {
     public async Task<ImportResult> ImportAsync(ExtractedClaim c, Guid documentId, CancellationToken ct)
     {
@@ -26,12 +27,20 @@ public sealed class ClaimsClient(HttpClient http, IHttpContextAccessor context)
                 denialReason = c.DenialReason
             })
         };
-        var ctx = context.HttpContext;
+               var ctx = context.HttpContext;
         if (ctx is not null)
         {
-            var auth = ctx.Request.Headers.Authorization.ToString();
-            if (auth.Length > 0) request.Headers.Authorization = AuthenticationHeaderValue.Parse(auth);   // act as the signed-in user
-            request.Headers.Add(Correlation.Header, ctx.TraceIdentifier);                                // keep one id across services
+            if (ctx.Request.Path.StartsWithSegments("/intake"))
+            {
+                // email or folder intake: no signed-in person, so act as the intake account
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.IssueForIntake());
+            }
+            else
+            {
+                var auth = ctx.Request.Headers.Authorization.ToString();
+                if (auth.Length > 0) request.Headers.Authorization = AuthenticationHeaderValue.Parse(auth);   // act as the signed-in user
+            }
+            request.Headers.Add(Correlation.Header, ctx.TraceIdentifier);   // keep one id across services
         }
 
         using var response = await http.SendAsync(request, ct);

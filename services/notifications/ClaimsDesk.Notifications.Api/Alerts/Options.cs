@@ -1,0 +1,17 @@
+namespace ClaimsDesk.Notifications.Api.Alerts;
+
+public sealed class AlertOptions
+{
+    public int PollSeconds { get; set; } = 30;
+    public string BaseUrl { get; set; } = "http://localhost:5173";   // links in emails
+}
+
+public sealed class SmtpOptions
+{
+    public string Host { get; set; } = "localhost";
+    public int Port { get; set; } = 1025;
+    public string Security { get; set; } = "None";                    // None | StartTls | SslOnConnect
+    public string User { get; set; } = "";
+    public string Password { get; set; } = "";
+    public string From { get; set; } = "alerts@claimsdesk.local";
+}

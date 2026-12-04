@@ -12,6 +12,7 @@ using ClaimsDesk.Shared.Security;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using ClaimsDesk.Documents.Api.Intake;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddClaimsDeskLogging<DocumentsDb>("documents");
@@ -27,6 +28,9 @@ builder.Services.AddClaimsDeskAi(builder.Configuration);
 builder.Services.AddSingleton<FileStore>();
 builder.Services.AddScoped<DocumentExtractor>();
 builder.Services.AddScoped<DocumentProcessor>();
+builder.Services.AddScoped<DocumentIntake>();
+builder.Services.AddSingleton<ServiceTokens>();
+builder.Services.AddHttpContextAccessor();   // skip if it's already there
 builder.Services.AddHttpClient<ClaimsClient>(c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:Claims"] ?? "http://localhost:8081/"));
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = DocumentText.MaxBytes + 64 * 1024);
@@ -43,6 +47,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapDocumentEndpoints();
+app.MapIntakeEndpoints();                    // next to the other Map...Endpoints() 
 
 using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<DocumentsDb>().Database.MigrateAsync();

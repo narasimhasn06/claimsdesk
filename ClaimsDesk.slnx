@@ -9,6 +9,9 @@
   <Folder Name="/services/documents-ai/">
     <Project Path="services/documents-ai/ClaimsDesk.Documents.Api/ClaimsDesk.Documents.Api.csproj" />
   </Folder>
+  <Folder Name="/services/notifications/">
+    <Project Path="services/notifications/ClaimsDesk.Notifications.Api/ClaimsDesk.Notifications.Api.csproj" />
+  </Folder>
   <Folder Name="/shared/">
     <Project Path="shared/ClaimsDesk.Shared/ClaimsDesk.Shared.csproj" />
   </Folder>
@@ -16,5 +19,6 @@
     <Project Path="tests/ClaimsDesk.Claims.Tests/ClaimsDesk.Claims.Tests.csproj" />
     <Project Path="tests/ClaimsDesk.Documents.Tests/ClaimsDesk.Documents.Tests.csproj" />
     <Project Path="tests/ClaimsDesk.Tests/ClaimsDesk.Tests.csproj" />
+    <Project Path="tests/ClaimsDesk.Notifications.Tests/ClaimsDesk.Notifications.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,110 @@
+{
+  "name": "Alert: claim denied",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "claim-denied",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5f6265ea-aebf-4433-81ad-ffbcab1f6ab9",
+      "name": "Webhook",
+      "webhookId": "717a6504-20c8-4432-a9a3-84f239cdc63f",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MryeluEu6zXeIihz",
+          "name": "ClaimsDesk webhook secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=Claim {{ $json.body.claimNumber }} was denied by {{ $json.body.payer }}.\nReason: {{ $json.body.reason }}\n{{ $json.body.link }}\n",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        -64
+      ],
+      "id": "b9de7a3b-3e0a-4ab7-a77a-d8c344d07395",
+      "name": "Send a text message",
+      "webhookId": "e965e80c-77ea-4779-857b-f435e0d64ea9",
+      "credentials": {
+        "telegramApi": {
+          "id": "9Ey4AiUGKVF8Waid",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=Claim {{ $json.body.claimNumber }} denied by {{ $json.body.payer }}: {{ $json.body.reason }} — {{ $json.body.link }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        240,
+        144
+      ],
+      "id": "6dbeb9ac-ecd6-41b5-b9e7-fa5c96df066b",
+      "name": "Send a message",
+      "webhookId": "4534de91-821b-49f6-9432-5ff8b38f6ff7",
+      "credentials": {
+        "slackApi": {
+          "id": "pf8w1PF6HHaLO0NR",
+          "name": "Slack-ClaimsDesk-Alerts"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0ca59f04-2306-4cbb-8340-1f562213a16d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c47eb6abf09605c0a71451d763c736384e65bb0344b664eacef83badc1be5be"
+  },
+  "nodeGroups": [],
+  "id": "uMmW4Kj8H4Mtwrkn",
+  "tags": []
+}

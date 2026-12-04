@@ -49,3 +49,11 @@ export function apiUpload<T>(path: string, file: File): Promise<T> {
   form.append('file', file)
   return api<T>(path, { method: 'POST', body: form })   // the browser sets the multipart header itself
 }
+
+export function apiSend<T>(method: 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  return api<T>(path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+}

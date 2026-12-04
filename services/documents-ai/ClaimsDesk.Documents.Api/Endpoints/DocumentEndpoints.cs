@@ -1,14 +1,13 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
-using ClaimsDesk.Documents.Api.Ai;
 using ClaimsDesk.Documents.Api.Data;
 using ClaimsDesk.Documents.Api.Extraction;
 using ClaimsDesk.Documents.Api.Storage;
 using ClaimsDesk.Shared.Audit;
 using ClaimsDesk.Shared.Auth;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using ClaimsDesk.Documents.Api.Intake;
 
 namespace ClaimsDesk.Documents.Api.Endpoints;
 
@@ -24,50 +23,9 @@ public static class DocumentEndpoints
         docs.MapPost("/{id:guid}/approve", Approve);
     }
 
-    private static async Task<IResult> Upload(IFormFile? file, DocumentsDb db, FileStore store, DocumentProcessor processor,
-        IAuditLog audit, ClaimsPrincipal user, TimeProvider clock, IOptions<AiOptions> ai, CancellationToken ct)
-    {
-        if (file is null || file.Length == 0)
-            return Results.Problem("Attach the document in a form field called 'file'.", statusCode: StatusCodes.Status400BadRequest);
-        if (file.Length > DocumentText.MaxBytes)
-            return Results.Problem("Files can be up to 10 MB.", statusCode: StatusCodes.Status413PayloadTooLarge);
-
-        var bytes = new byte[file.Length];
-        await using (var stream = file.OpenReadStream()) await stream.ReadExactlyAsync(bytes, ct);
-        var contentType = DocumentText.DetectContentType(bytes);
-        if (contentType is null)
-            return Results.Problem("Only PDF, PNG and JPEG files are accepted.", statusCode: StatusCodes.Status415UnsupportedMediaType);
-
-        var sha256 = Convert.ToHexString(SHA256.HashData(bytes));
-        var earlier = await db.Documents.Where(d => d.Sha256 == sha256)
-            .Select(d => new { d.Id, d.Status, d.ClaimId }).FirstOrDefaultAsync(ct);
-        if (earlier is not null)
-            return Results.Conflict(new { message = "This file was uploaded before.", earlier.Id, earlier.Status, earlier.ClaimId });
-
-        var now = clock.GetUtcNow().UtcDateTime;
-        if (await db.Documents.CountAsync(d => d.UploadedAt >= now.Date, ct) >= ai.Value.MaxDocumentsPerDay)
-            return Results.Problem("Today's document limit for this demo is reached. Try again tomorrow.", statusCode: StatusCodes.Status429TooManyRequests);
-
-        var doc = new Document
-        {
-            OriginalFileName = Path.GetFileName(file.FileName),
-            StoredFileName = await store.SaveAsync(bytes, ct),
-            ContentType = contentType,
-            SizeBytes = bytes.Length,
-            Sha256 = sha256,
-            UploadedBy = user.FindFirstValue("email") ?? "unknown",
-            UploadedAt = now
-        };
-        db.Documents.Add(doc);
-        await db.SaveChangesAsync(ct);
-        await audit.WriteAsync("Upload", "Document", doc.Id.ToString());
-
-        await processor.ProcessAsync(doc, bytes, ct);
-        await audit.WriteAsync(doc.Status == DocumentStatus.Imported ? "Import" : "SentToReview", "Document", doc.Id.ToString(),
-            doc.ClaimId is { } claimId ? $"claim {claimId}" : null);
-
-        return Results.Created($"/api/documents/{doc.Id}", new { doc.Id, doc.Status, doc.ClaimId, reviewReasons = Reasons(doc) });
-    }
+    private static Task<IResult> Upload(IFormFile? file, DocumentIntake intake, ClaimsPrincipal user, CancellationToken ct) =>
+    intake.IngestFileAsync(file, "upload", user.FindFirstValue("email") ?? "unknown",
+        user.FindFirstValue("sub"), user.FindFirstValue("email"), ct);
 
     private static async Task<IResult> List(DocumentsDb db, string? status, CancellationToken ct)
     {

@@ -113,18 +113,20 @@ public static class AuthEndpoints
             return Results.Ok(new { t.AccessToken, t.ExpiresIn, t.User });
         }).AllowAnonymous();
 
-        auth.MapPost("/logout", async (HttpRequest req, HttpResponse res, TokenService tokens, IAuditLog audit) =>
+        auth.MapPost("/logout", async (HttpRequest req, HttpResponse res, TokenService tokens, IAuditLog audit,
+            UserManager<AppUser> users) =>
         {
             if (req.Cookies.TryGetValue(TokenService.RefreshCookie, out var raw) &&
                 await tokens.FindAsync(raw) is { } stored)
             {
                 await tokens.RevokeAllAsync(stored.UserId);   // signs this user out on every device
-                await audit.WriteAsync("Logout", "User", stored.UserId, userId: stored.UserId);
+                var email = (await users.FindByIdAsync(stored.UserId))?.Email;
+                await audit.WriteAsync("Logout", "User", stored.UserId, userId: stored.UserId, userEmail: email);
             }
             TokenService.ClearCookie(res);
             return Results.NoContent();
         }).AllowAnonymous();
-
+        
         auth.MapGet("/me", (ClaimsPrincipal u) => Results.Ok(new
         {
             id = u.FindFirstValue("sub"), email = u.FindFirstValue("email"), name = u.FindFirstValue("name"),
