@@ -82,6 +82,12 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, IConfiguration conf
             .ToList();
 
         foreach (var group in perRequest.GroupBy(r => AlertRules.ErrorKey(r.Service, r.Message)))
+        {
+            var last = await db.History
+                .Where(h => h.Kind == "Error" && h.Key == group.Key)
+                .MaxAsync(h => (DateTime?)h.At, ct);
+            if (!AlertRules.IsThrottled(last, now, s.ThrottleMinutes)) toSend.Add(group);
+        }
         if (toSend.Count == 0) return;
 
         var subject = $"[ClaimsDesk] {toSend.Count} new error type{(toSend.Count == 1 ? "" : "s")}";
