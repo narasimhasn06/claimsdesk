@@ -76,17 +76,11 @@ public sealed class DocumentExtractor(IChatClient chat, IOptions<AiOptions> opti
             try
             {
                 var response = await chat.GetResponseAsync(messages,
-                new ChatOptions { ResponseFormat = ChatResponseFormat.Json }, timeout.Token);
+                    new ChatOptions { ResponseFormat = ChatResponseFormat.Json }, timeout.Token);
                 var claim = Parse(response.Text);
                 return new ExtractionResult(claim, claim is null ? "The AI's answer wasn't valid JSON in the expected shape." : null,
                     _ai.Model, response.Usage?.InputTokenCount ?? 0, response.Usage?.OutputTokenCount ?? 0,
                     (int)clock.ElapsedMilliseconds);
-            }
-            catch (System.ClientModel.ClientResultException ex)
-            {
-                var body = ex.GetRawResponse()?.Content?.ToString();
-                log.LogError("Gemini rejected the request. Status {Status}. Body: {Body}", ex.Status, body);
-                throw;
             }
             catch (Exception ex) when (attempt < 3 && !ct.IsCancellationRequested)
             {
