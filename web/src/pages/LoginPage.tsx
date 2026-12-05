@@ -65,22 +65,19 @@ export default function LoginPage() {
           <h1 className="text-xl font-semibold">ClaimsDesk</h1>
           <p className="text-sm text-muted">Summit Billing Partners · demo with fake data only</p>
         </div>
-
         {step.kind === 'password' && (
-          <form onSubmit={submitPassword} className="space-y-4">
-            <label className="block text-sm">Email
-              <input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} className={input} />
-            </label>
-            <label className="block text-sm">Password
-              <input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} className={input} />
-            </label>
-            {errorLine}
-            <button disabled={busy} className={button}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          </form>
-        )}
+          <>
+            <form onSubmit={submitPassword} className="space-y-4">
+              <label className="block text-sm">Email
+                <input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} className={input} />
+              </label>
+              <label className="block text-sm">Password
+                <input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} className={input} />
+              </label>
+              {errorLine}
+              <button disabled={busy} className={button}>{busy ? 'Signing in…' : 'Sign in'}</button>
+            </form>
 
-        {(step.kind === 'setup' || step.kind === 'verify') && (
-          <form onSubmit={submitCode} className="space-y-4">
             {demoEmail && demoPassword && (
               <button type="button" disabled={busy}
                 onClick={() => void run(async () => {
@@ -91,6 +88,11 @@ export default function LoginPage() {
                 Try the demo (read-only)
               </button>
             )}
+          </>
+        )}
+
+        {(step.kind === 'setup' || step.kind === 'verify') && (
+          <form onSubmit={submitCode} className="space-y-4">
             {step.kind === 'setup' ? (
               <div className="space-y-3 text-sm">
                 <p>Your role needs two-step sign-in. Scan this with an authenticator app such as Microsoft Authenticator or Google Authenticator.</p>
