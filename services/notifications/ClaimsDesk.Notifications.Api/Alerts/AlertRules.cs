@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using System.Text.RegularExpressions;
+using System.Linq;
 
 namespace ClaimsDesk.Notifications.Api.Alerts;
 
@@ -32,4 +33,8 @@ public static class AlertRules
         // No trimming here: the endpoint trims first, so text with spaces around it is a mistake to reject.
         return MailAddress.TryCreate(email, out var parsed) && parsed.Address == email;
     }    
+
+        // Time of the last alert email that really went out. Failed sends and "No recipients" rows don't count.
+    public static DateTime? LastSent(IEnumerable<(DateTime At, string Result)> rows) =>
+        rows.Where(r => r.Result == "Sent").Select(r => (DateTime?)r.At).Max();
 }

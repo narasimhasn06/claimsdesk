@@ -13,6 +13,6 @@ start notifications http://127.0.0.1:8083 ClaimsDesk.Notifications.Api.dll
 sleep 5    # let the services apply their migrations before the gateway seeds users
 start gateway       "http://0.0.0.0:${PORT:-10000}" ClaimsDesk.Gateway.dll
 
-wait -n
+wait -n || true
 echo "A ClaimsDesk process stopped; exiting so Render restarts the container." >&2
 exit 1

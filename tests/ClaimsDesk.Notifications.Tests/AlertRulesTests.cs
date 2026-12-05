@@ -41,6 +41,22 @@ public class AlertRulesTests
         Assert.False(AlertRules.IsThrottled(now.AddHours(-3), now, 15));
     }
 
+    [Fact]
+    public void Failed_send_2_minutes_ago_does_not_throttle()
+    {
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var last = AlertRules.LastSent([(now.AddMinutes(-2), "Failed")]);
+        Assert.False(AlertRules.IsThrottled(last, now, 15));
+    }
+
+    [Fact]
+    public void Sent_email_2_minutes_ago_does_throttle()
+    {
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var last = AlertRules.LastSent([(now.AddMinutes(-2), "Sent")]);
+        Assert.True(AlertRules.IsThrottled(last, now, 15));
+    }
+
     [Theory]
     [InlineData(5, 5, false)]
     [InlineData(6, 5, true)]
@@ -70,4 +86,8 @@ public class AlertRulesTests
     [InlineData(4, "4 hours")]
     public void Hours_read_naturally(int n, string expected) =>
         Assert.Equal(expected, AlertRules.Hours(n));
+
+    // Time of the last alert email that really went out. Failed sends and "No recipients" rows don't count.
+    public static DateTime? LastSent(IEnumerable<(DateTime At, string Result)> rows) =>
+        rows.Where(r => r.Result == "Sent").Select(r => (DateTime?)r.At).Max();
 }

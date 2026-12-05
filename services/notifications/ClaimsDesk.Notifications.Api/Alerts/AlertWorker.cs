@@ -73,7 +73,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, IConfiguration conf
         if (!s.Enabled || !s.ErrorAlerts || fresh.Count == 0) return;
 
         var toSend = new List<IGrouping<string, ErrorRow>>();
-         var perRequest = fresh
+        var perRequest = fresh
             .GroupBy(r => r.CorrelationId ?? $"row:{r.Service}:{r.Id}")
             .Select(g => g.OrderBy(r => AlertRules.IsRequestSummary(r.Message))
                           .ThenBy(r => r.Service == "gateway")
@@ -83,9 +83,14 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, IConfiguration conf
 
         foreach (var group in perRequest.GroupBy(r => AlertRules.ErrorKey(r.Service, r.Message)))
         {
-            var last = await db.History
+            var recent = await db.History.AsNoTracking()
                 .Where(h => h.Kind == "Error" && h.Key == group.Key)
-                .MaxAsync(h => (DateTime?)h.At, ct);
+                .OrderByDescending(h => h.At)
+                .Select(h => new { h.At, h.Result })
+                .Take(20)
+                .ToListAsync(ct);
+            var last = AlertRules.LastSent(recent.Select(h => (h.At, h.Result)));
+
             if (!AlertRules.IsThrottled(last, now, s.ThrottleMinutes)) toSend.Add(group);
         }
         if (toSend.Count == 0) return;
@@ -106,7 +111,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, IConfiguration conf
     {
         var waiting = await CountWaitingAsync(now.AddHours(-s.QueueMaxHours), ct);
         if (!AlertRules.QueueNeedsAlert(waiting, s.QueueMaxItems)) return;
-        var last = await db.History.Where(h => h.Kind == "ReviewQueue").MaxAsync(h => (DateTime?)h.At, ct);
+        var last = await db.History.Where(h => h.Kind == "ReviewQueue" && h.Result == "Sent").MaxAsync(h => (DateTime?)h.At, ct);
         if (last is { } at && now - at < QueueRepeat) return;      // remind every few hours, not every minute
 
         var docs = waiting == 1 ? "1 document" : $"{waiting} documents";
