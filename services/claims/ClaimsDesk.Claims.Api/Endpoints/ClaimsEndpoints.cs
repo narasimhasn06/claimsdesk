@@ -245,12 +245,22 @@ public static class ClaimsEndpoints
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync();
 
-        var denialReasons = await q.Where(c => c.Status == ClaimStatus.Denied && c.DenialReason != null)
-            .GroupBy(c => c.DenialReason!)
-            .Select(g => new { Reason = g.Key, Count = g.Count() })
+        // Group by the denial code, so "CO-16" and "CO-16 Missing information" are one bar.
+        var deniedReasons = await q.Where(c => c.Status == ClaimStatus.Denied && c.DenialReason != null)
+            .Select(c => c.DenialReason!)
+            .ToListAsync();
+        var denialReasons = deniedReasons
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .GroupBy(ClaimRules.DenialCode)
+            .Select(g => new
+            {
+                // show the most common full wording for this code
+                Reason = g.GroupBy(r => r.Trim()).OrderByDescending(x => x.Count()).ThenBy(x => x.Key).First().Key,
+                Count = g.Count()
+            })
             .OrderByDescending(x => x.Count).ThenBy(x => x.Reason)
             .Take(6)
-            .ToListAsync();
+            .ToList();
 
         var byPayer = await q.GroupBy(c => c.Payer!.Name)
             .Select(g => new { Payer = g.Key, Billed = g.Sum(c => c.BilledAmount), Paid = g.Sum(c => c.PaidAmount ?? 0m) })

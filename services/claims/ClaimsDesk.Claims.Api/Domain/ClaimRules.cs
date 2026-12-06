@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace ClaimsDesk.Claims.Api.Domain;
 
 public static class ClaimRules
@@ -13,6 +15,17 @@ public static class ClaimRules
         [ClaimStatus.Denied] = [ClaimStatus.InReview],   // appeal or resubmit
         [ClaimStatus.Paid] = []
     };
+
+    private static readonly Regex DenialCodeRx = new(@"^\s*([A-Za-z]{1,3})\s*-?\s*(\d{1,3})", RegexOptions.Compiled);
+
+    /// <summary>"CO-16 Missing information", "co 16" and "CO-16" all count as the same denial code: CO-16.</summary>
+    public static string DenialCode(string reason)
+    {
+        var m = DenialCodeRx.Match(reason);
+        if (m.Success) return $"{m.Groups[1].Value.ToUpperInvariant()}-{m.Groups[2].Value}";
+        var first = reason.Trim().Split(' ', 2)[0];
+        return first.ToUpperInvariant();
+    }
 
     public static bool CanMove(ClaimStatus from, ClaimStatus to) => Next[from].Contains(to);
 }
