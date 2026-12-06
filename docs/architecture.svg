@@ -1,0 +1,106 @@
+<svg style="background:#ffffff" viewBox="0 0 1200 670" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ClaimsDesk architecture: browser to Vercel web app to gateway to three services to one Postgres database, with Gemini, email and n8n as external services and GitHub Actions deploying" xmlns:c2pa="http://c2pa.org/manifest"><rect width="1200" height="670" fill="#ffffff"/><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f2933"/></marker>
+</defs>
+<g font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#1f2933" stroke="#1f2933">
+  <!-- Render region -->
+  <rect x="420" y="50" width="500" height="480" rx="14" fill="none" stroke-width="1.5" stroke-dasharray="7 5" opacity="0.7"/>
+  <text x="440" y="76" stroke="none" font-weight="600">Render, Oregon (one container)</text>
+
+  <!-- Browser -->
+  <rect x="30" y="265" width="140" height="80" rx="10" fill-opacity="0.06" stroke-width="1.5"/>
+  <text x="100" y="300" text-anchor="middle" stroke="none" font-weight="600">Browser</text>
+  <text x="100" y="321" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">billers, admins, viewers</text>
+
+  <!-- Vercel -->
+  <rect x="215" y="265" width="170" height="80" rx="10" fill-opacity="0.06" stroke-width="1.5"/>
+  <text x="300" y="300" text-anchor="middle" stroke="none" font-weight="600">Web app (Vercel)</text>
+  <text x="300" y="321" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">React + Vite + Tailwind</text>
+
+  <!-- Gateway -->
+  <rect x="445" y="235" width="150" height="140" rx="10" fill="#1f9e8f" fill-opacity="0.12" stroke="#1f9e8f" stroke-width="2"/>
+  <text x="520" y="268" text-anchor="middle" stroke="none" font-weight="700">Gateway</text>
+  <text x="520" y="292" text-anchor="middle" stroke="none" font-size="12">sign-in + MFA</text>
+  <text x="520" y="310" text-anchor="middle" stroke="none" font-size="12">JWT checks</text>
+  <text x="520" y="328" text-anchor="middle" stroke="none" font-size="12">rate limits, HSTS</text>
+  <text x="520" y="346" text-anchor="middle" stroke="none" font-size="12">routes /api/*</text>
+
+  <!-- Services -->
+  <rect x="700" y="95" width="190" height="90" rx="10" fill="#1f9e8f" fill-opacity="0.12" stroke="#1f9e8f" stroke-width="2"/>
+  <text x="795" y="125" text-anchor="middle" stroke="none" font-weight="700">Documents + AI</text>
+  <text x="795" y="146" text-anchor="middle" stroke="none" font-size="12">upload, extract, checks,</text>
+  <text x="795" y="163" text-anchor="middle" stroke="none" font-size="12">review queue</text>
+
+  <rect x="700" y="245" width="190" height="90" rx="10" fill-opacity="0.06" stroke-width="1.5"/>
+  <text x="795" y="275" text-anchor="middle" stroke="none" font-weight="700">Claims</text>
+  <text x="795" y="296" text-anchor="middle" stroke="none" font-size="12">claims, patients, status</text>
+  <text x="795" y="313" text-anchor="middle" stroke="none" font-size="12">history, dashboard data</text>
+
+  <rect x="700" y="395" width="190" height="90" rx="10" fill-opacity="0.06" stroke-width="1.5"/>
+  <text x="795" y="425" text-anchor="middle" stroke="none" font-weight="700">Notifications</text>
+  <text x="795" y="446" text-anchor="middle" stroke="none" font-size="12">error alerts, review</text>
+  <text x="795" y="463" text-anchor="middle" stroke="none" font-size="12">reminders, support reports</text>
+
+  <!-- Postgres -->
+  <rect x="990" y="200" width="180" height="200" rx="14" fill-opacity="0.06" stroke-width="1.5"/>
+  <text x="1080" y="232" text-anchor="middle" stroke="none" font-weight="700">Postgres (Neon)</text>
+  <text x="1080" y="252" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">one database, SSL</text>
+  <text x="1080" y="285" text-anchor="middle" stroke="none" font-size="12">schema: identity (gateway)</text>
+  <text x="1080" y="307" text-anchor="middle" stroke="none" font-size="12">schema: claims</text>
+  <text x="1080" y="329" text-anchor="middle" stroke="none" font-size="12">schema: documents</text>
+  <text x="1080" y="351" text-anchor="middle" stroke="none" font-size="12">schema: notifications</text>
+  <text x="1080" y="378" text-anchor="middle" stroke="none" font-size="11" opacity="0.8">audit + error logs in each</text>
+
+  <!-- External: Gemini, Brevo/Slack -->
+  <rect x="990" y="105" width="180" height="70" rx="10" fill="none" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1080" y="136" text-anchor="middle" stroke="none" font-weight="600">Gemini (Google)</text>
+  <text x="1080" y="156" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">reads the document only</text>
+
+  <rect x="990" y="455" width="180" height="70" rx="10" fill="none" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1080" y="486" text-anchor="middle" stroke="none" font-weight="600">Brevo email, Slack</text>
+  <text x="1080" y="506" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">ids and counts, no patient data</text>
+
+  <!-- n8n -->
+  <rect x="990" y="575" width="180" height="70" rx="10" fill="none" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1080" y="606" text-anchor="middle" stroke="none" font-weight="600">n8n (local only)</text>
+  <text x="1080" y="626" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">email/folder intake, denial alerts</text>
+
+  <!-- Delivery -->
+  <rect x="30" y="575" width="140" height="60" rx="10" fill-opacity="0.06" stroke-width="1.5"/>
+  <text x="100" y="601" text-anchor="middle" stroke="none" font-weight="600">GitHub</text>
+  <text x="100" y="621" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">push to main</text>
+  <rect x="215" y="575" width="190" height="60" rx="10" fill-opacity="0.06" stroke-width="1.5"/>
+  <text x="310" y="601" text-anchor="middle" stroke="none" font-weight="600">GitHub Actions</text>
+  <text x="310" y="621" text-anchor="middle" stroke="none" font-size="12" opacity="0.8">tests, then deploy</text>
+
+  <!-- Arrows: request path -->
+  <g fill="none" stroke-width="1.8" marker-end="url(#ah)">
+    <path d="M170 305 H213"/>
+    <path d="M385 305 H443"/>
+    <path d="M595 285 C640 285 650 140 698 140"/>
+    <path d="M595 305 H698"/>
+    <path d="M595 325 C640 325 650 440 698 440"/>
+    <path d="M795 187 V243"/>
+    <path d="M892 140 H988"/>
+    <path d="M892 290 C940 290 945 260 988 260"/>
+    <path d="M892 420 C940 420 945 370 988 370"/>
+    <path d="M892 460 C940 470 945 480 988 485"/>
+    <path d="M892 175 C940 178 945 205 988 212"/>
+    <!-- delivery -->
+    <path d="M170 605 H213"/>
+    <path d="M405 605 H520 V532"/>
+    <path d="M310 573 V347" />
+    <path d="M988 608 H900 V532" stroke-dasharray="5 4"/>
+  </g>
+
+  <!-- arrow labels -->
+  <g stroke="none" font-size="11" opacity="0.85">
+    <text x="214" y="297" text-anchor="end"></text>
+    <text x="400" y="296" text-anchor="middle">/api rewrite</text>
+    <text x="803" y="218">imports claim</text>
+    <text x="900" y="132">reads document</text>
+    <text x="528" y="595" >deploy hook</text>
+    <text x="318" y="470" transform="rotate(-90 318 470)" text-anchor="middle">deploys web app</text>
+    <text x="960" y="598" text-anchor="end">intake, local only</text>
+  </g>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozOTY5NDcwNy05YmVlLTQwM2QtOWQ4YS05ZWFjY2U1NjAwN2IAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJPcuuBlE1in5VVpiX4VdnoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo0MTQzMGU5NC0zMDg2LTQ0NDktODAwNy1hZjI1MGUwZjU5NDFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo6p3l8v6gPIWBIJNDjhNbUAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggovJEgynUHX7NZsXKS5g6CwsYCaSFvJjWUXdtqdJq4m6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaME2ofCaN1NudKK3tUsSnXoAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMrv9VKVIGEKdtyFv2v2r4H0r2sO/Orh19yf2OmaVo4lZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRyPZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjM5Njk0NzA3LTliZWUtNDAzZC05ZDhhLTllYWNjZTU2MDA3Yi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmMzYzQyZDQ3LWNjYjgtNDIwMC1hZTZjLWNhODVhMjIyYmZlZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCi8kSDKdQdfs1mxcpLmDoLCxgJpIW8mNZRd22p0mribqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggCSyQliHKQv9pzhdZBNG5aVAIYEzMukv0HCjc3fSf0LiiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggXXzT3ExaC2xyY+uwvII6//5HApnccWh3yKC0qsmVta50Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNAg5fm3Q03CZzG20yd7NuqW8nbZt05Oh23kyn59RJzvcXMIVrAFuhVGu+uvZyAYIhWR6yABECDRzuFUulEzezU=</c2pa:manifest></metadata></svg>
