@@ -18,9 +18,11 @@ AI claims document automation for a medical billing team. Upload an explanation-
 - Error logging, configurable alert emails, and a "Report a problem" button that sends a masked screenshot to support.
 
 ## Measured results (2026-12-06)
-Extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 100.0% routing accuracy (15/15), median 1.8 s per document. On the live site, median 5.9 s from upload to saved claim; an error alert is sent about 18.5 s after the error is logged. Details: [tests/eval/results.md](tests/eval/results.md).
+Extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 100.0% routing accuracy (15/15), median 1.8 s per document. On the live site, median 5.9 s from upload to saved claim; an error alert is sent about 18.5 s after the error is logged. Details: [docs/measured-results.md](docs/measured-results.md) and the per-document table in [tests/eval/results.md](tests/eval/results.md).
 
 ## Architecture
+![ClaimsDesk architecture](docs/architecture.svg)
+
 React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of three services: Claims, Documents and AI, Notifications; EF Core on Postgres; Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
 
 ## Deployment
@@ -42,6 +44,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
 - [Security scan](docs/security/zap-2026-12.md)
 - [Evaluation results](tests/eval/results.md)
+- [Case study](docs/case-studies/05-claimsdesk.md) and three short walkthrough videos: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
 
 ## Run it locally
 ```
