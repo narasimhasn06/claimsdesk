@@ -44,7 +44,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
 - [Security scan](docs/security/zap-2026-12.md)
 - [Evaluation results](tests/eval/results.md)
-- [Case study](docs/case-studies/05-claimsdesk.md) and three short walkthrough videos: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
+- [Case study](docs/case-studies/05-claimsdesk.md), a [4-minute narrated walkthrough](https://youtu.be/K-hq3Y8hV0U), and three short screen recordings: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
 
 ## Run it locally
 ```

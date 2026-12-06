@@ -96,4 +96,4 @@ Billing depth: matching each EOB to its claim, per-line adjustment codes, a deni
 
 **Links:** live demo https://claimsdesk-iota.vercel.app, source https://github.com/narasimhasn06/claimsdesk.
 
-**Watch it (3 short videos):** [1/3 Upload, AI extraction and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 Dashboard, denial alerts and audit trail](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 Architecture, results and what's next](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6).
+**Watch it:** [4-minute narrated walkthrough](https://youtu.be/K-hq3Y8hV0U), or three short screen recordings: [1/3 Upload, AI extraction and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 Dashboard, denial alerts and audit trail](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 Architecture, results and what's next](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6).
