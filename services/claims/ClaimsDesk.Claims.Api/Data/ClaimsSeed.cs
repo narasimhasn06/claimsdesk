@@ -45,6 +45,7 @@ public static class ClaimsSeed
         await db.SaveChangesAsync(ct);
 
         var number = 1000;
+        var index = 0;
         var now = DateTime.UtcNow;
         var claims = new Faker<InsuranceClaim>()
             .RuleFor(c => c.ClaimNumber, _ => $"CLM-2026-{number++:D5}")
@@ -55,7 +56,11 @@ public static class ClaimsSeed
                 var patient = f.PickRandom(patients);
                 c.PatientId = patient.Id;
                 c.PayerId = patient.PayerId;
-                c.CreatedAt = c.UpdatedAt = now;
+                // spread the 40 claims over the last 30 days (same pattern every run)
+                var created = now.AddDays(-(index % 30)).AddHours(-(index * 5 % 20));
+                index++;
+                c.CreatedAt = created;
+                c.UpdatedAt = created.AddHours(2);
 
                 var lineCount = f.Random.Int(1, 4);
                 for (var i = 1; i <= lineCount; i++)
@@ -76,11 +81,11 @@ public static class ClaimsSeed
                 }
                 if (c.Status == ClaimStatus.Denied) c.DenialReason = f.PickRandom(Denials);
 
-                c.History.Add(new ClaimStatusChange { ToStatus = ClaimStatus.Submitted, ChangedBy = "seed", ChangedAt = now });
+                c.History.Add(new ClaimStatusChange { ToStatus = ClaimStatus.Submitted, ChangedBy = "seed", ChangedAt = created });
                 if (c.Status != ClaimStatus.Submitted)
-                    c.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.Submitted, ToStatus = ClaimStatus.InReview, ChangedBy = "seed", ChangedAt = now });
+                    c.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.Submitted, ToStatus = ClaimStatus.InReview, ChangedBy = "seed", ChangedAt = created.AddHours(1) });
                 if (c.Status is not (ClaimStatus.Submitted or ClaimStatus.InReview))
-                    c.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.InReview, ToStatus = c.Status, ChangedBy = "seed", ChangedAt = now });
+                    c.History.Add(new ClaimStatusChange { FromStatus = ClaimStatus.InReview, ToStatus = c.Status, ChangedBy = "seed", ChangedAt = created.AddHours(2) });
             })
             .Generate(40);
         db.Claims.AddRange(claims);
