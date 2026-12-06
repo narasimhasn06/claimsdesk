@@ -1,0 +1,54 @@
+# ClaimsDesk
+
+AI claims document automation for a medical billing team. Upload an explanation-of-benefits (EOB) PDF or image, AI turns it into checked claim fields, a person reviews the uncertain ones, a dashboard shows the numbers, and the team is alerted to errors and denials.
+
+> **Fake data only.** Every patient, claim and document here is generated. Built to HIPAA Security Rule safeguards; not certified.
+
+## Live demo
+- Web: https://claimsdesk-iota.vercel.app
+- Click **Try the demo (read-only)** on the sign-in page. It signs in as `demo@summitbilling.test`, a Viewer: it can browse the dashboard and claims but cannot see patient details or upload documents.
+- The first click after a quiet period can take up to a minute while the free host wakes up.
+
+## What it does
+- Secure document upload (PDF, PNG, JPEG), encrypted at rest, integrity-checked on every read.
+- AI extraction with guardrails: arithmetic and code checks, unknown-member detection, prompt-injection detection. Anything unsure goes to a review queue.
+- Review screen: document beside the extracted fields; edit and approve.
+- Claims list and detail, change status with history, dashboard charts (status, denial reasons, billed vs paid, daily volume).
+- Roles (Admin, Biller, Viewer), MFA for Admin and Biller, audit log of every view and change.
+- Error logging, configurable alert emails, and a "Report a problem" button that sends a masked screenshot to support.
+
+## Measured results (2026-12-06)
+Extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 100.0% routing accuracy (15/15), median 1.8 s per document. On the live site, median 5.9 s from upload to saved claim; an error alert is sent about 18.5 s after the error is logged. Details: [tests/eval/results.md](tests/eval/results.md).
+
+## Architecture
+React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of three services: Claims, Documents and AI, Notifications; EF Core on Postgres; Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
+
+## Deployment
+- Web: Vercel (`web/`). `web/vercel.json` rewrites `/api/*` to the API; if the API address changes, change it there first or sign-in returns 404.
+- API: one Render web service, `claimsdesk-api-us` (Docker, free plan, health check `/health`), running the gateway and three services in one container (`deploy/render/`). **Render must stay in a US region:** Google's Gemini endpoint rejected calls from a Singapore server ("User location is not supported"); Oregon works.
+- Database: Neon Postgres with SSL.
+- CI: tests on every push; a push to `main` deploys the API through the `RENDER_DEPLOY_HOOK` secret only after tests pass. A cron-job.org ping to `/health` every 10 minutes keeps the free service awake.
+- Alert and support email goes through the Brevo HTTP API (the free Render plan blocks SMTP).
+
+## Known limits
+- The free Render plan sleeps after inactivity. The keep-awake ping avoids it; if it stops, a cold start can take about a minute.
+- Denial alerts to Telegram and Slack through n8n run locally only; `Alerts__DenialWebhookUrl` is unset in production. Error and review-queue alerts go by email.
+- Alert emails may land in Junk until the sender domain is authenticated.
+- AI extraction uses Google's Gemini through its OpenAI-compatible endpoint, which limits server regions.
+- A single request can occasionally trigger two alert emails, and the `X-Correlation-Id` header appears twice.
+- Fake data only; not certified. No BAAs are signed with any vendor.
+
+## Documentation
+- [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
+- [Security scan](docs/security/zap-2026-12.md)
+- [Evaluation results](tests/eval/results.md)
+
+## Run it locally
+```
+copy .env.example .env      # then fill in the values
+docker compose up -d --build
+```
+Web dev server: `cd web`, `npm install`, `npm run dev`. Tests: `dotnet test`.
+
+## Coming next (Phase 2)
+SMS and WhatsApp intake, payments, an AI assistant, PDF and Excel export, scheduled report emails.
