@@ -40,6 +40,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - AI extraction uses Google's Gemini through its OpenAI-compatible endpoint, which limits server regions.
 - A single request can occasionally trigger two alert emails, and the `X-Correlation-Id` header appears twice.
 - Fake data only; not certified. No BAAs are signed with any vendor.
+- Patient text messages (Twilio SMS) are built and tested, but the free Twilio trial rejects custom message bodies (error 572006), so no live text has been delivered. A paid Twilio account is needed. India has no two-way SMS, so STOP is tested with a signed simulated webhook (`scripts/simulate-stop.ps1`).
 
 ## Documentation
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
@@ -55,4 +56,4 @@ docker compose up -d --build
 Web dev server: `cd web`, `npm install`, `npm run dev`. Tests: `dotnet test`.
 
 ## Coming next (Phase 2)
-SMS and WhatsApp intake, payments, an AI assistant, PDF and Excel export, scheduled report emails.
+Done: SMS to patients when a claim is paid, partly paid or denied. Next: WhatsApp and channel preferences, payments, an AI assistant, PDF and Excel export, scheduled report emails.

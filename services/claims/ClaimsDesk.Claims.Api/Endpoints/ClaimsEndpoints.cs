@@ -125,7 +125,7 @@ public static class ClaimsEndpoints
     }
 
         private static async Task<IResult> ChangeStatus(int id, ChangeStatusRequest req, ClaimsDb db, ClaimsPrincipal user,
-        IAuditLog audit, TimeProvider clock, DenialNotifier notifier, CancellationToken ct)
+        IAuditLog audit, TimeProvider clock, DenialNotifier notifier, ClaimEventNotifier events, CancellationToken ct)
     {
         var claim = await db.Claims.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (claim is null) return Results.NotFound();
@@ -161,6 +161,12 @@ public static class ClaimsEndpoints
             var payerName = await db.Payers.Where(p => p.Id == claim.PayerId).Select(p => p.Name).FirstAsync(ct);
             await notifier.SendAsync(claim.Id, claim.ClaimNumber, payerName, claim.DenialReason, ct);
         }
+
+        if (req.Status is ClaimStatus.Paid or ClaimStatus.PartiallyPaid or ClaimStatus.Denied && from != req.Status)
+        {
+            await events.SendAsync(claim, ct);
+        }
+
         return Results.NoContent();
     }
 
@@ -182,7 +188,7 @@ public static class ClaimsEndpoints
     }
 
     private static async Task<IResult> ImportClaim(ImportClaimRequest req, ClaimsDb db, ClaimsPrincipal user,
-        IAuditLog audit, TimeProvider clock, DenialNotifier notifier, CancellationToken ct)
+        IAuditLog audit, TimeProvider clock, DenialNotifier notifier, ClaimEventNotifier events, CancellationToken ct)
     {
         var existing = await db.Claims.Where(c => c.SourceDocumentId == req.SourceDocumentId)
             .Select(c => new { c.Id, c.ClaimNumber }).FirstOrDefaultAsync();
@@ -233,6 +239,10 @@ public static class ClaimsEndpoints
             var payerName = await db.Payers.Where(p => p.Id == claim.PayerId).Select(p => p.Name).FirstAsync(ct);
             await notifier.SendAsync(claim.Id, claim.ClaimNumber, payerName, claim.DenialReason, ct);
         }
+        
+        if (claim.Status is ClaimStatus.Paid or ClaimStatus.PartiallyPaid or ClaimStatus.Denied)
+            await events.SendAsync(claim, ct);
+        
         await audit.WriteAsync("Import", "Claim", claim.Id.ToString(), $"{claim.ClaimNumber} from document {req.SourceDocumentId}");
         return Results.Created($"/api/claims/{claim.Id}", new { claim.Id, claim.ClaimNumber });
     }

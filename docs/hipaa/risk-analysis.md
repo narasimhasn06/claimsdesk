@@ -14,5 +14,6 @@ Scope: the live demo (Vercel web, Render API in Oregon, Neon Postgres) and the l
 | 8 | Alert emails | Sent from an unauthenticated sender; land in Junk; could leak data if they carried it | Medium | Low | Alerts carry ids and counts only, never patient details | Authenticate the sender domain (SPF, DKIM, DMARC) |
 | 9 | Secrets | Key or password committed or leaked | Low | High | Secrets only in host settings and the password manager; repo scanned clean | Secret scanning in CI; rotation schedule |
 | 10 | Emergency account | Break-glass account abused | Low | High | Locked for 100 years; every use logged and audited | Alert immediately on `BreakGlassUsed`; test the reset procedure each quarter |
+| 11 | Patient text messages | A text reaches the wrong person, or reaches someone who opted out | Low | Medium | Phone number encrypted at rest; masked in the admin screen; text carries only the last 4 of the claim number and an amount; STOP honoured and logged as skipped; every message and delivery status logged; each claim event sends at most once | BAA with the SMS vendor; re-confirm numbers before real use; alert on repeated send failures |
 
 Review: repeat this analysis before any real data, and after any major change.

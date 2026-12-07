@@ -5,6 +5,7 @@ import { formatDateTime, type Tone } from '../lib/format'
 import { useAuth } from '../lib/session'
 import type { AlertHistoryRow, AlertRecipient, AlertSettings } from '../lib/types'
 import { Button, Card, Chip, EmptyState, ErrorNote, PageHeader, SkeletonRows, fieldClass } from '../components/ui'
+import MessagingPanel from '../components/MessagingPanel'
 
 export default function SettingsPage() {
   const { user } = useAuth()
@@ -27,6 +28,7 @@ function AdminSettings() {
       {settings.isLoading && <SkeletonRows rows={3} />}
       {settings.data && <SettingsForm saved={settings.data} />}
       <Recipients />
+      <MessagingPanel />
       <History />
     </section>
   )

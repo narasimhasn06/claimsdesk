@@ -28,4 +28,12 @@ public static class ClaimRules
     }
 
     public static bool CanMove(ClaimStatus from, ClaimStatus to) => Next[from].Contains(to);
+
+    /// <summary>What the patient owes on this claim. The only place that decides it; secondary claims (Phase 3) change this.</summary>
+    public static decimal? PatientBalance(InsuranceClaim c) => c.Status switch
+    {
+        ClaimStatus.Paid or ClaimStatus.PartiallyPaid when c.AllowedAmount is not null
+            => Math.Max(0m, c.AllowedAmount.Value - (c.PaidAmount ?? 0m)),
+        _ => null
+    };
 }

@@ -15,6 +15,7 @@ using ClaimsDesk.Claims.Api.Notifications;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddClaimsDeskLogging<ClaimsDb>("claims");
 builder.Services.AddHttpClient<DenialNotifier>();
+builder.Services.AddHttpClient<ClaimEventNotifier>();
 builder.Services.AddSingleton<FieldCipher>();
 builder.Services.AddDbContext<ClaimsDb>(o => o
     .UseNpgsql(builder.Configuration.GetConnectionString("Claims"),

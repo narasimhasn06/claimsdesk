@@ -61,3 +61,6 @@ export type AlertSettings = {
 }
 export type AlertRecipient = { id: number; email: string; enabled: boolean; addedBy: string; addedAt: string }
 export type AlertHistoryRow = { id: number; at: string; kind: string; subject: string; recipients: number; result: string }
+export type ContactView = { channel: string; optedOut: boolean; phoneMasked: string }
+export type MessageLogRow = { id: number; at: string; kind: string; channel: string; claimId: number; status: string; errorCode: string | null }
+

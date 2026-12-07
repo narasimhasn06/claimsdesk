@@ -30,6 +30,8 @@ services:
       Alerts__BaseUrl: ${APP_BASE_URL:-http://localhost:5173}
       Support__Email: ${SUPPORT_EMAIL:-}
       Support__SlackWebhookUrl: ${SUPPORT_SLACK_WEBHOOK_URL:-}
+      Messaging__EventsUrl: http://notifications-api:8080/internal/claim-events
+      Messaging__EventSecret: ${MESSAGING_EVENT_SECRET:-}
     depends_on: { postgres: { condition: service_healthy } }
 
   documents-api:
@@ -53,6 +55,8 @@ services:
     environment:
       <<: *api-env
       ConnectionStrings__Notifications: Host=postgres;Database=claimsdesk;Username=claimsdesk;Password=${POSTGRES_PASSWORD};SSL Mode=Disable
+      Encryption__Key: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      Encryption__HashKey: ${ENCRYPTION_HASH_KEY:?set ENCRYPTION_HASH_KEY in .env}
       Smtp__Host: ${SMTP_HOST:-mailpit}
       Smtp__Port: ${SMTP_PORT:-1025}
       Smtp__Security: ${SMTP_SECURITY:-None}
@@ -60,6 +64,11 @@ services:
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-alerts@claimsdesk.local}
       Alerts__BaseUrl: ${ALERTS_BASE_URL:-http://localhost:5173}
+      Twilio__AccountSid: ${TWILIO_ACCOUNT_SID:-}
+      Twilio__AuthToken: ${TWILIO_AUTH_TOKEN:-}
+      Twilio__From: ${TWILIO_FROM:-}
+      Twilio__PublicBaseUrl: ${TWILIO_PUBLIC_BASE_URL:-http://localhost:8080}
+      Messaging__EventSecret: ${MESSAGING_EVENT_SECRET:-}
     depends_on:
       postgres: { condition: service_healthy }
       mailpit: { condition: service_started }

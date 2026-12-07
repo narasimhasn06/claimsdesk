@@ -7,6 +7,7 @@ using ClaimsDesk.Shared.Errors;
 using ClaimsDesk.Shared.Logging;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using ClaimsDesk.Notifications.Api.Sms;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddClaimsDeskLogging<NotificationsDb>("notifications");
@@ -22,6 +23,12 @@ builder.Services.Configure<SupportOptions>(builder.Configuration.GetSection("Sup
 builder.Services.AddHttpClient("slack", c => c.Timeout = TimeSpan.FromSeconds(5));
 builder.Services.AddScoped<MailSender>();
 builder.Services.AddHostedService<AlertWorker>();
+builder.Services.AddSingleton<ClaimsDesk.Shared.Security.FieldCipher>();
+builder.Services.Configure<TwilioOptions>(builder.Configuration.GetSection("Twilio"));
+builder.Services.Configure<MessagingOptions>(builder.Configuration.GetSection("Messaging"));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IMessageChannel, TwilioSmsChannel>();
+builder.Services.AddScoped<MessageService>();
 
 var app = builder.Build();
 
@@ -34,6 +41,7 @@ app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapNotificationEndpoints();
 app.MapSupportEndpoints();
+app.MapMessagingEndpoints();
 
 using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<NotificationsDb>().Database.MigrateAsync();
