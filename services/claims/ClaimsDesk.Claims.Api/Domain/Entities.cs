@@ -41,6 +41,7 @@ public sealed class InsuranceClaim
     public List<ClaimLine> Lines { get; set; } = [];
     public List<ClaimStatusChange> History { get; set; } = [];
     public Guid? SourceDocumentId { get; set; }
+    public decimal PatientPaidAmount { get; set; }
 }
 
 public sealed class ClaimLine

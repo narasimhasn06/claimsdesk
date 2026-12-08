@@ -18,7 +18,7 @@ public static class SmsRules
     public const string WhatsAppPrefix = "whatsapp:";
 
     // Minimum necessary: last four characters of the claim number and an amount. No name, no diagnosis, no payer.
-    public static string? Render(string kind, string claimNumber, decimal? balanceDue)
+    public static string? Render(string kind, string claimNumber, decimal? balanceDue, string? payUrl = null)
     {
         var tail = claimNumber.Length <= 4 ? claimNumber : claimNumber[^4..];
         var money = (balanceDue ?? 0m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
@@ -32,6 +32,8 @@ public static class SmsRules
                 $"Summit Billing: your claim ending {tail} was partly paid. You owe {money}. Questions? Call our office.",
             "ClaimDenied" =>
                 $"Summit Billing: your claim ending {tail} was not covered. Please call our office; we can help.",
+            "PaymentLink" when payUrl is not null =>
+                $"Summit Billing: claim ending {tail} has a balance of {money}. Pay securely: {payUrl}",
             _ => null
         };
     }
@@ -43,4 +45,7 @@ public static class SmsRules
     }
 
     public static string WhatsAppAddress(string phone) => WhatsAppPrefix + NormalizeAddress(phone);
+
+    public static bool IsSafePayUrl(string? u) =>
+    u is { Length: <= 200 } && Uri.TryCreate(u, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 }

@@ -11,6 +11,7 @@ export type Payer = { id: number; name: string; payerCode: string }
 export type ClaimDetail = {
   id: number; claimNumber: string; status: ClaimStatus; dateOfService: string
   billedAmount: number; allowedAmount: number | null; paidAmount: number | null; denialReason: string | null
+  patientPaidAmount: number; patientBalance: number | null
   payer: string
   patient: { id: number; firstName: string; lastName: string; dateOfBirth: string; memberId: string } | null
   lines: { lineNumber: number; cptCode: string; icdCodes: string[]; units: number; chargeAmount: number }[]

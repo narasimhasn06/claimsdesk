@@ -79,7 +79,8 @@ public static class ClaimsEndpoints
 
         return Results.Ok(new
         {
-            c.Id, c.ClaimNumber, c.Status, c.DateOfService, c.BilledAmount, c.AllowedAmount, c.PaidAmount, c.DenialReason,
+            c.Id, c.ClaimNumber, c.Status, c.DateOfService, c.BilledAmount, c.AllowedAmount, c.PaidAmount, c.DenialReason, c.PatientPaidAmount, 
+            PatientBalance = ClaimRules.PatientBalance(c),
             Payer = c.Payer!.Name,
             Patient = showPatient
                 ? new { c.Patient!.Id, c.Patient.FirstName, c.Patient.LastName, c.Patient.DateOfBirth, c.Patient.MemberId }

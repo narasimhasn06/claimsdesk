@@ -33,7 +33,7 @@ public static class ClaimRules
     public static decimal? PatientBalance(InsuranceClaim c) => c.Status switch
     {
         ClaimStatus.Paid or ClaimStatus.PartiallyPaid when c.AllowedAmount is not null
-            => Math.Max(0m, c.AllowedAmount.Value - (c.PaidAmount ?? 0m)),
+            => Math.Max(0m, c.AllowedAmount.Value - (c.PaidAmount ?? 0m) - c.PatientPaidAmount),
         _ => null
     };
 }

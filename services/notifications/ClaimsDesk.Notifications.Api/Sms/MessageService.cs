@@ -4,7 +4,8 @@ using Microsoft.Extensions.Options;
 
 namespace ClaimsDesk.Notifications.Api.Sms;
 
-public sealed record ClaimEvent(int ClaimId, string ClaimNumber, int PatientId, string Status, decimal? BalanceDue, string EventKey);
+public sealed record ClaimEvent(int ClaimId, string ClaimNumber, int PatientId, string Status,
+    decimal? BalanceDue, string EventKey, string? PayUrl = null);
 
 public sealed class MessageService(NotificationsDb db, IEnumerable<IMessageChannel> channels,
     IOptions<TwilioOptions> twilio, TimeProvider time, ILogger<MessageService> log)
@@ -16,9 +17,12 @@ public sealed class MessageService(NotificationsDb db, IEnumerable<IMessageChann
             "Paid" => "ClaimPaid",
             "PartiallyPaid" => "ClaimPartiallyPaid",
             "Denied" => "ClaimDenied",
+            "PaymentLink" => "PaymentLink",
             _ => null
         };
         if (kind is null) return;
+
+        if (kind == "PaymentLink" && !SmsRules.IsSafePayUrl(e.PayUrl)) return;
 
         var now = time.GetUtcNow().UtcDateTime;
         var contact = await db.Contacts.AsNoTracking().FirstOrDefaultAsync(c => c.PatientId == e.PatientId, ct);
@@ -44,7 +48,7 @@ public sealed class MessageService(NotificationsDb db, IEnumerable<IMessageChann
         }
         if (skip is not null) return;
 
-        var text = SmsRules.Render(kind, e.ClaimNumber, e.BalanceDue);
+        var text = SmsRules.Render(kind, e.ClaimNumber, e.BalanceDue, e.PayUrl);
         if (text is null)
         {
             msg.Status = "skipped"; msg.ErrorCode = "no-template"; msg.StatusAt = now;

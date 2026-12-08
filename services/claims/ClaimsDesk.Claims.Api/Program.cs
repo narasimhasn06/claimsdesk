@@ -41,8 +41,11 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapClaimsEndpoints();
+app.MapInternalPaymentEndpoints();
 
 using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<ClaimsDb>().Database.MigrateAsync();   // also runs the seed
 
 app.Run();
+
+public partial class Program;     // lets the tests start the service

@@ -21,3 +21,12 @@ ClaimsDesk is **built to HIPAA Security Rule safeguards**. It is not certified, 
 
 ## Not done yet
 Formal assessment, BAAs with vendors, encryption of the authenticator keys in `AspNetUserTokens`, authenticated email for alerts. See [risk-analysis.md](risk-analysis.md).
+
+## Payments (Phase 2, Day 10)
+- The Payments service stores only ids, amounts and statuses. Card data never reaches it: the patient enters the card on Razorpay's hosted page.
+- The amount is read from the Claims service, never from the browser. A paid event whose amount differs from the link is not applied and is logged for review.
+- The webhook is accepted only with a valid HMAC-SHA256 signature over the raw body.
+- A payment applies once through three guards: the Razorpay event id, the Razorpay payment id, and the payment id in the Claims service.
+- The link description carries only the last four characters of the claim number, never a name.
+- The patient message goes through the same channel, opt-out and quiet-hour rules as other messages.
+- Test mode only. Going live needs a live key, a Business Associate review of the payment provider, and a fresh review of this list.

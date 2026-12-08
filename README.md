@@ -24,7 +24,7 @@ Extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 1
 ## Architecture
 ![ClaimsDesk architecture](docs/architecture.svg)
 
-React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of three services: Claims, Documents and AI, Notifications; EF Core on Postgres; Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
+React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of three services: Claims, Documents and AI, Notifications, Payments; EF Core on Postgres; Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
 
 ## Deployment
 - Web: Vercel (`web/`). `web/vercel.json` rewrites `/api/*` to the API; if the API address changes, change it there first or sign-in returns 404.
@@ -43,6 +43,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - Patient text messages (Twilio SMS) are built and tested, but the free Twilio trial rejects custom message bodies (error 572006), so no live text has been delivered. A paid Twilio account is needed. India has no two-way SMS, so STOP is tested with a signed simulated webhook (`scripts/simulate-stop.ps1`).
 - WhatsApp is sandbox only: the join expires after 3 days, and free-form text works only within 24 hours of the patient's last message.
 - The Twilio trial only accepts template sends (ContentSid), so custom message text is rejected on SMS (572006) and WhatsApp (21654); live delivery is untested.
+- Payments run in Razorpay test mode only. Localhost can't receive webhooks, so the local run uses scripts/simulate-payment.ps1, a signed simulator.
 
 ## Documentation
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
@@ -58,4 +59,4 @@ docker compose up -d --build
 Web dev server: `cd web`, `npm install`, `npm run dev`. Tests: `dotnet test`.
 
 ## Coming next (Phase 2)
-Done: SMS (Day 8), WhatsApp and channel preferences (Day 9). Next: payments, an AI assistant, PDF and Excel export, scheduled report emails.
+Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10). Next: An AI assistant, PDF and Excel export, scheduled report emails.

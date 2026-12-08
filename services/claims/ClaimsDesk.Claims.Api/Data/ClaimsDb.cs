@@ -14,6 +14,7 @@ public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cip
     public DbSet<Patient> Patients => Set<Patient>();
     public DbSet<InsuranceClaim> Claims => Set<InsuranceClaim>();
     public DbSet<ClaimStatusChange> StatusHistory => Set<ClaimStatusChange>();
+    public DbSet<PatientPayment> PatientPayments => Set<PatientPayment>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -49,6 +50,7 @@ public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cip
             e.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.ClaimId);
             e.HasMany(c => c.History).WithOne().HasForeignKey(h => h.ClaimId);
             e.HasIndex(c => c.SourceDocumentId).IsUnique();
+            e.Property(c => c.PatientPaidAmount).HasPrecision(12, 2);
         });
         b.Entity<ClaimLine>(e =>
         {
@@ -65,6 +67,15 @@ public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cip
             e.Property(h => h.ToStatus).HasConversion<string>().HasMaxLength(20);
             e.Property(h => h.ChangedBy).HasMaxLength(256);
             e.Property(h => h.Note).HasMaxLength(500);
+        });
+        b.Entity<PatientPayment>(e =>
+        {
+            e.ToTable("patient_payments");
+            e.Property(p => p.PaymentId).HasMaxLength(64);
+            e.Property(p => p.Currency).HasMaxLength(3);
+            e.Property(p => p.Amount).HasPrecision(12, 2);
+            e.HasIndex(p => p.PaymentId).IsUnique();
+            e.HasIndex(p => p.ClaimId);
         });
     }
 }

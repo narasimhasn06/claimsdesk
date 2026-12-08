@@ -6,6 +6,7 @@ import type { ClaimDetail } from '../lib/types'
 import { Card, ErrorNote, PageHeader, Skeleton, StatusChip } from '../components/ui'
 import ChangeStatus from '../components/ChangeStatus'
 import { canEdit, useAuth } from '../lib/session'
+import PatientPaymentCard from '../components/PatientPaymentCard'
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div><dt className="text-label text-muted">{label}</dt><dd className="text-lg font-semibold tabular-nums">{value}</dd></div>
@@ -54,6 +55,7 @@ export default function ClaimDetailPage() {
       </div>
 
       {canEdit(user) && <ChangeStatus key={c.status} claimId={c.id} status={c.status} billed={c.billedAmount} />}
+      {canEdit(user) && <PatientPaymentCard claimId={c.id} balance={c.patientBalance} paid={c.patientPaidAmount} />}
 
       <Card title="Service lines" className="overflow-x-auto">
         <table className="w-full text-left text-sm">

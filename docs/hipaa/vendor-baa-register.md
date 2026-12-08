@@ -13,5 +13,6 @@ Today ClaimsDesk handles **fake data only**, so no business associate agreement 
 | Telegram | Denial alerts (local n8n only) | Ids and counts only | None | Same rule; consider dropping it for real data |
 | Twilio | SMS and WhatsApp (sandbox) to patients | Patient phone number (encrypted in our database) and a short text with the last 4 of the claim number and an amount; no name, diagnosis or payer. Trial account, fake numbers only | None | BAA on a plan that offers one before real data; keep the minimum-necessary text |
 | GitHub | Source code and CI | Code and fake test data | None | No real data in the repo |
+| Razorpay | payment links | test mode only, fake data only | no BAA | review before any live use |
 
 Rule that applies to every row: no patient names, dates of birth, member ids or document text in logs, alerts, screenshots or chat messages.

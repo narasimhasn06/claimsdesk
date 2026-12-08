@@ -8,6 +8,7 @@ COPY services/ services/
 RUN dotnet publish gateway/ClaimsDesk.Gateway/ClaimsDesk.Gateway.csproj -c Release -o /app/gateway \
  && dotnet publish services/claims/ClaimsDesk.Claims.Api/ClaimsDesk.Claims.Api.csproj -c Release -o /app/claims \
  && dotnet publish services/documents-ai/ClaimsDesk.Documents.Api/ClaimsDesk.Documents.Api.csproj -c Release -o /app/documents \
+ && dotnet publish services/payments/ClaimsDesk.Payments.Api/ClaimsDesk.Payments.Api.csproj -c Release -o /app/payments \
  && dotnet publish services/notifications/ClaimsDesk.Notifications.Api/ClaimsDesk.Notifications.Api.csproj -c Release -o /app/notifications
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

@@ -76,4 +76,29 @@ public class SmsRulesTests
         Assert.Equal("whatsapp:+14155238886", SmsRules.WhatsAppAddress("+14155238886"));
         Assert.Equal("whatsapp:+14155238886", SmsRules.WhatsAppAddress("whatsapp:+14155238886"));
     }
+
+        [Fact]
+    public void Payment_link_text_has_the_last_four_the_amount_and_the_url()
+    {
+        var text = SmsRules.Render("PaymentLink", "CLM-2026-0042", 45m, "https://rzp.io/rzp/abc")!;
+        Assert.Contains("0042", text);
+        Assert.Contains("$45.00", text);
+        Assert.Contains("https://rzp.io/rzp/abc", text);
+    }
+
+    [Fact]
+    public void Payment_link_without_a_url_renders_nothing() =>
+        Assert.Null(SmsRules.Render("PaymentLink", "CLM-2026-0042", 45m));
+
+    [Theory]
+    [InlineData("https://rzp.io/rzp/abc", true)]
+    [InlineData("http://rzp.io/rzp/abc", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Pay_url_safety(string? url, bool ok) => Assert.Equal(ok, SmsRules.IsSafePayUrl(url));
+
+    [Fact]
+    public void A_300_character_pay_url_is_refused() =>
+        Assert.False(SmsRules.IsSafePayUrl("https://rzp.io/" + new string('a', 285)));
 }

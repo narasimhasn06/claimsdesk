@@ -137,6 +137,10 @@ namespace ClaimsDesk.Claims.Api.Data.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("PatientPaidAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<int>("PayerId")
                         .HasColumnType("integer");
 
@@ -214,6 +218,42 @@ namespace ClaimsDesk.Claims.Api.Data.Migrations
                     b.HasIndex("PayerId");
 
                     b.ToTable("patients", "claims");
+                });
+
+            modelBuilder.Entity("ClaimsDesk.Claims.Api.Domain.PatientPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int>("ClaimId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PaymentId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimId");
+
+                    b.HasIndex("PaymentId")
+                        .IsUnique();
+
+                    b.ToTable("patient_payments", "claims");
                 });
 
             modelBuilder.Entity("ClaimsDesk.Claims.Api.Domain.Payer", b =>
