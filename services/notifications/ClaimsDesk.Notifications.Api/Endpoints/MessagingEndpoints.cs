@@ -11,8 +11,8 @@ using Twilio.Security;
 
 namespace ClaimsDesk.Notifications.Api.Endpoints;
 
-public sealed record ContactRequest(string? Phone, string? Channel);
-public sealed record ContactView(string Channel, bool OptedOut, string PhoneMasked);
+public sealed record ContactRequest(string? Phone, string? Channel, int? QuietStartHour, int? QuietEndHour, string? TimeZone);
+public sealed record ContactView(string Channel, bool OptedOut, string PhoneMasked, int? QuietStartHour, int? QuietEndHour, string TimeZone);
 public sealed record MessageLogRow(long Id, DateTime At, string Kind, string Channel, int ClaimId, string Status, string? ErrorCode);
 
 public static class MessagingEndpoints
@@ -107,7 +107,7 @@ public static class MessagingEndpoints
         var start = SmsRules.IsStart(body);
         if (!string.IsNullOrWhiteSpace(from) && (stop || start))
         {
-            var hash = cipher.Hash(from);
+            var hash = cipher.Hash(SmsRules.NormalizeAddress(from));
             var now = clock.GetUtcNow().UtcDateTime;
             var contacts = await db.Contacts.Where(c => c.PhoneHash == hash).ToListAsync(ct);
             foreach (var c in contacts)
@@ -129,16 +129,24 @@ public static class MessagingEndpoints
             .Select(m => new MessageLogRow(m.Id, m.CreatedAt, m.Kind, m.Channel, m.ClaimId, m.Status, m.ErrorCode))
             .ToListAsync(ct));
 
-    private static async Task<IResult> PutContact(int patientId, ContactRequest req, NotificationsDb db, FieldCipher cipher,
+        private static async Task<IResult> PutContact(int patientId, ContactRequest req, NotificationsDb db, FieldCipher cipher,
         IAuditLog audit, TimeProvider clock, CancellationToken ct)
     {
         var phone = req.Phone?.Trim();
         var channel = (req.Channel ?? "sms").Trim().ToLowerInvariant();
+        var zone = string.IsNullOrWhiteSpace(req.TimeZone) ? "UTC" : req.TimeZone.Trim();
         var problems = new Dictionary<string, string[]>();
         if (!SmsRules.IsValidPhone(phone))
             problems["phone"] = ["Use international format, for example +919876543210."];
-        if (channel is not ("sms" or "none"))
-            problems["channel"] = ["Use sms or none."];            // whatsapp is added on Day 9
+        if (channel is not ("sms" or "whatsapp" or "none"))
+            problems["channel"] = ["Use sms, whatsapp or none."];
+        if ((req.QuietStartHour is null) != (req.QuietEndHour is null))
+            problems["quiet"] = ["Give both a start and an end hour, or neither."];
+        else if (req.QuietStartHour is not null
+                 && (req.QuietStartHour is < 0 or > 23 || req.QuietEndHour is < 0 or > 23 || req.QuietStartHour == req.QuietEndHour))
+            problems["quiet"] = ["Hours run from 0 to 23, and start and end must differ."];
+        if (!QuietHours.IsValidZone(zone))
+            problems["timeZone"] = ["Use a time zone id such as Asia/Kolkata or America/New_York."];
         if (problems.Count > 0) return Results.ValidationProblem(problems);
 
         var c = await db.Contacts.FirstOrDefaultAsync(x => x.PatientId == patientId, ct);
@@ -149,18 +157,22 @@ public static class MessagingEndpoints
         c.Phone = phone!;
         c.PhoneHash = hash;
         c.Channel = channel;
+        c.QuietStartHour = req.QuietStartHour;
+        c.QuietEndHour = req.QuietEndHour;
+        c.TimeZone = zone;
         c.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
-        await audit.WriteAsync("ContactChange", "PatientContact", patientId.ToString(), "phone updated");   // never the number
+        await audit.WriteAsync("ContactChange", "PatientContact", patientId.ToString(), "contact updated");   // never the number
         return Results.Ok(ToView(c));
     }
 
     private static async Task<IResult> GetContact(int patientId, NotificationsDb db, CancellationToken ct)
     {
         var c = await db.Contacts.AsNoTracking().FirstOrDefaultAsync(x => x.PatientId == patientId, ct);
-        return Results.Ok(c is null ? new ContactView("none", false, "") : ToView(c));
+        return Results.Ok(c is null ? new ContactView("none", false, "", null, null, "UTC") : ToView(c));
     }
 
     private static ContactView ToView(PatientContact c) =>
-        new(c.Channel, c.OptedOut, c.Phone.Length >= 2 ? "*********" + c.Phone[^2..] : "");
+        new(c.Channel, c.OptedOut, c.Phone.Length >= 2 ? "*********" + c.Phone[^2..] : "",
+            c.QuietStartHour, c.QuietEndHour, string.IsNullOrEmpty(c.TimeZone) ? "UTC" : c.TimeZone);
 }

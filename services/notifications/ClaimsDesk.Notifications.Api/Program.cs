@@ -27,8 +27,11 @@ builder.Services.AddSingleton<ClaimsDesk.Shared.Security.FieldCipher>();
 builder.Services.Configure<TwilioOptions>(builder.Configuration.GetSection("Twilio"));
 builder.Services.Configure<MessagingOptions>(builder.Configuration.GetSection("Messaging"));
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TwilioSender>();
 builder.Services.AddSingleton<IMessageChannel, TwilioSmsChannel>();
+builder.Services.AddSingleton<IMessageChannel, TwilioWhatsAppChannel>();
 builder.Services.AddScoped<MessageService>();
+builder.Services.AddHostedService<DeferredSendWorker>();
 
 var app = builder.Build();
 

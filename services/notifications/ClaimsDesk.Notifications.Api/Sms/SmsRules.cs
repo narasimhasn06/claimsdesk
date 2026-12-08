@@ -14,6 +14,9 @@ public static class SmsRules
     public static bool IsStart(string? body) =>
         body?.Trim().ToUpperInvariant() is "START" or "YES" or "UNSTOP";
 
+    // WhatsApp addresses look like whatsapp:+919876543210; the app stores and hashes the plain number.
+    public const string WhatsAppPrefix = "whatsapp:";
+
     // Minimum necessary: last four characters of the claim number and an amount. No name, no diagnosis, no payer.
     public static string? Render(string kind, string claimNumber, decimal? balanceDue)
     {
@@ -32,4 +35,12 @@ public static class SmsRules
             _ => null
         };
     }
+
+    public static string NormalizeAddress(string? address)
+    {
+        var a = (address ?? "").Trim();
+        return a.StartsWith(WhatsAppPrefix, StringComparison.OrdinalIgnoreCase) ? a[WhatsAppPrefix.Length..].Trim() : a;
+    }
+
+    public static string WhatsAppAddress(string phone) => WhatsAppPrefix + NormalizeAddress(phone);
 }

@@ -69,6 +69,7 @@ services:
       Twilio__From: ${TWILIO_FROM:-}
       Twilio__PublicBaseUrl: ${TWILIO_PUBLIC_BASE_URL:-http://localhost:8080}
       Messaging__EventSecret: ${MESSAGING_EVENT_SECRET:-}
+      Twilio__WhatsAppFrom: ${TWILIO_WHATSAPP_FROM:-}
     depends_on:
       postgres: { condition: service_healthy }
       mailpit: { condition: service_started }

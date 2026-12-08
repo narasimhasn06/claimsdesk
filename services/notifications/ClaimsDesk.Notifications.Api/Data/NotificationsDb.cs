@@ -51,6 +51,9 @@ public sealed class PatientContact
     public string Channel { get; set; } = "sms";        // sms | whatsapp (Day 9) | none
     public bool OptedOut { get; set; }
     public DateTime? OptedOutAt { get; set; }
+    public int? QuietStartHour { get; set; }            // 0-23 in the patient's time zone; messages wait until QuietEndHour
+    public int? QuietEndHour { get; set; }
+    public string TimeZone { get; set; } = "UTC";       // IANA id such as Asia/Kolkata or America/New_York
     public DateTime UpdatedAt { get; set; }
 }
 
@@ -67,6 +70,8 @@ public sealed class OutboundMessage
     public string? ProviderId { get; set; }             // Twilio's message SID
     public string? ErrorCode { get; set; }              // Twilio code, or why it was skipped (opted-out, no-contact)
     public DateTime? StatusAt { get; set; }
+    public DateTime? SendAfter { get; set; }            // set while Status is "deferred" (quiet hours)
+    public string? Body { get; set; }                   // the text, encrypted; kept only while deferred
 }
 
 public sealed class NotificationsDb(DbContextOptions<NotificationsDb> options, FieldCipher cipher) : DbContext(options)
@@ -123,6 +128,7 @@ public sealed class NotificationsDb(DbContextOptions<NotificationsDb> options, F
             e.Property(x => x.PhoneHash).HasMaxLength(64);
             e.HasIndex(x => x.PhoneHash);        // not unique: two patients may share a family phone
             e.Property(x => x.Channel).HasMaxLength(30);
+            e.Property(x => x.TimeZone).HasMaxLength(64);
         });
         b.Entity<OutboundMessage>(e =>
         {
@@ -135,6 +141,8 @@ public sealed class NotificationsDb(DbContextOptions<NotificationsDb> options, F
             e.Property(x => x.ErrorCode).HasMaxLength(40);
             e.HasIndex(x => new { x.EventKey, x.Channel }).IsUnique();   // a retry cannot send twice
             e.HasIndex(x => x.ProviderId);
+            e.Property(x => x.Body).HasConversion(encrypted);          // same converter the phone number uses
+            e.HasIndex(x => new { x.Status, x.SendAfter });            // the worker looks for due messages
         });
     }
 }

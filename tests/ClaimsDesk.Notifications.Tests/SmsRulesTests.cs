@@ -61,4 +61,19 @@ public class SmsRulesTests
 
     [Fact]
     public void Unknown_kind_renders_nothing() => Assert.Null(SmsRules.Render("Surprise", "CLM-2026-0042", 1m));
+
+    [Theory]
+    [InlineData("whatsapp:+919876543210", "+919876543210")]
+    [InlineData("WhatsApp:+919876543210", "+919876543210")]
+    [InlineData(" whatsapp: +14155550123 ", "+14155550123")]
+    [InlineData("+919876543210", "+919876543210")]
+    public void The_whatsapp_prefix_is_removed(string input, string expected) =>
+        Assert.Equal(expected, SmsRules.NormalizeAddress(input));
+
+    [Fact]
+    public void The_whatsapp_prefix_is_added_once()
+    {
+        Assert.Equal("whatsapp:+14155238886", SmsRules.WhatsAppAddress("+14155238886"));
+        Assert.Equal("whatsapp:+14155238886", SmsRules.WhatsAppAddress("whatsapp:+14155238886"));
+    }
 }
