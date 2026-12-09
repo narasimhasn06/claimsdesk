@@ -54,4 +54,13 @@ public static class AssistantPolicy
         var s = new string(value.Where(ch => !char.IsControl(ch)).ToArray()).Trim();
         return s.Length <= max ? s : s[..max];
     }
+
+    /// <summary>True for the shared public demo account, which every visitor signs in as.</summary>
+    public static bool IsDemo(string? email, AssistantOptions o) =>
+        !string.IsNullOrWhiteSpace(o.DemoEmail)
+        && string.Equals(email?.Trim(), o.DemoEmail, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Questions this person may ask today: the demo account gets the smaller of the two caps.</summary>
+    public static int DailyLimit(string? email, AssistantOptions o) =>
+        IsDemo(email, o) ? Math.Min(o.DemoQuestionsPerDay, o.QuestionsPerUserPerDay) : o.QuestionsPerUserPerDay;
 }

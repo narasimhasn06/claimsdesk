@@ -13,6 +13,7 @@ export default function AppLayout() {
     { to: '/', label: 'Dashboard' },
     { to: '/claims', label: 'Claims' },
     { to: '/reports', label: 'Reports' },
+    { to: '/assistant', label: 'Assistant' },
     ...(canEdit(user) ? [{ to: '/review', label: 'Review' }] : []),   // Viewers can't open documents
     { to: '/settings', label: 'Settings' },
   ]

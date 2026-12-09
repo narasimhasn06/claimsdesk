@@ -15,6 +15,7 @@ import SettingsPage from './pages/SettingsPage'
 import ThankYouPage from './pages/ThankYouPage'
 import ReceiptPage from './pages/ReceiptPage'
 import ReportsPage from './pages/ReportsPage'
+import AssistantPage from './pages/AssistantPage'
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
       { path: '/claims', element: <ClaimsPage /> },
       { path: '/claims/:id', element: <ClaimDetailPage /> },
       { path: '/reports', element: <ReportsPage /> },
+      { path: '/assistant', element: <AssistantPage /> },
       { path: '/review', element: <ReviewQueuePage /> },
       { path: '/review/:id', element: <ReviewPage /> },
       { path: '/settings', element: <SettingsPage /> },

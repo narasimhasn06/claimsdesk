@@ -39,6 +39,8 @@ public sealed class AssistantService(
         6. Never ask for or guess a patient's name or identity; you do not have it.
         7. Amounts are US dollars like $1,250.00. Dates look like 12 Nov 2026. Keep answers short: a sentence or two, or a short list of at most 10 items.
         8. If a tool says it found nothing or returned an error, say so plainly. Do not guess.
+        9. Say which period each figure covers. If no tool can limit a figure to the period asked (claims_summary covers all time), say so instead of presenting it as that period.
+        10. If a question has several parts, answer each part you can and say plainly which parts you cannot.
         """;
 
     private const string ResultsNote =

@@ -17,7 +17,7 @@ async function toError(res: Response) {
   const p = await res.json().catch(() => null)
   const details: string[] = p?.errors ? Object.values(p.errors).flat().map(String) : []
   const fallback = res.status === 403 ? 'Your role cannot do this.' : res.status === 429 ? 'Too many requests. Wait a minute.' : `Request failed (${res.status})`
-  return new ApiError(p?.detail ?? p?.message ?? (details.length ? 'Please fix the items below.' : fallback), res.status, details)
+  return new ApiError(p?.detail ?? p?.message ?? p?.error ?? (details.length ? 'Please fix the items below.' : fallback), res.status, details)
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
@@ -69,4 +69,9 @@ export async function apiAction(path: string, body?: unknown): Promise<void> {
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
+}
+
+/** For endpoints that answer 204 No Content to a DELETE. */
+export async function apiDelete(path: string): Promise<void> {
+  await request(path, { method: 'DELETE' })
 }

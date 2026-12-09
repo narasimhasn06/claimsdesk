@@ -97,3 +97,15 @@ export type ReconciliationReport = {
   rows: ReconRow[]
   truncated: boolean
 }
+
+export type AssistantOutcome = 'Answered' | 'Refused' | 'Unverified' | 'Unavailable'
+export type CitedClaim = { claimNumber: string; claimId: number }
+export type AssistantMessage = {
+  role: 'user' | 'assistant'; text: string; outcome: AssistantOutcome | null; citations: CitedClaim[]; at: string
+}
+export type AskResponse = {
+  conversationId: string; answer: string; outcome: AssistantOutcome; citations: CitedClaim[]; tools: string[]
+}
+export type ConversationRow = { id: string; title: string; updatedAt: string }
+export type Conversation = { id: string; title: string; messages: AssistantMessage[] }
+export type AssistantUsage = { usedToday: number; limitToday: number; historyKept: boolean }

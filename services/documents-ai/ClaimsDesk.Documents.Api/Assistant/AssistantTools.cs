@@ -32,7 +32,7 @@ public sealed class AssistantTools(IClaimsReader claims, ToolTrace trace)
     public IList<AITool> AsTools() =>
     [
         Make(nameof(SearchClaims), "search_claims",
-            "List claims, newest date of service first, filtered by status, payer, dates of service or part of a claim number. Returns the total and at most 10 claims."),
+            "List claims, newest date of service first, filtered by status, payer, dates of service or part of a claim number. Use it with no filters for the most recent or latest claims. Returns the total and at most 10 claims."),
         Make(nameof(GetClaim), "get_claim",
             "Details of ONE claim by its full claim number: status, amounts, patient balance, procedure codes and status history. Patient identity is never included."),
         Make(nameof(ClaimsSummary), "claims_summary",

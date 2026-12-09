@@ -28,6 +28,7 @@ public static class AssistantEndpoints
 
         g.MapPost("/ask", Ask);
         g.MapGet("/suggestions", () => Results.Ok(Suggestions));
+        g.MapGet("/usage", Usage);
         g.MapGet("/conversations", ListConversations);
         g.MapGet("/conversations/{id:guid}", GetConversation);
         g.MapDelete("/conversations/{id:guid}", DeleteConversation);
@@ -36,6 +37,9 @@ public static class AssistantEndpoints
 
     private static string UserId(ClaimsPrincipal user) =>
         user.FindFirstValue("sub") ?? user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    private static string? Email(ClaimsPrincipal user) =>
+        user.FindFirstValue("email") ?? user.FindFirstValue(ClaimTypes.Email);
 
     private static async Task<IResult> Ask(
         AskRequest req, ClaimsPrincipal user, DocumentsDb db, AssistantService assistant,
@@ -56,10 +60,24 @@ public static class AssistantEndpoints
         var asked = db.AssistantMessages.Where(m => m.Role == "user");
         if (await asked.CountAsync(m => m.Conversation.UserId == uid && m.At > now.AddMinutes(-1), ct) >= o.QuestionsPerUserPerMinute)
             return Results.Json(new { error = "Too many questions in a minute. Please wait a little." }, statusCode: 429);
-        if (await asked.CountAsync(m => m.Conversation.UserId == uid && m.At >= dayStart, ct) >= o.QuestionsPerUserPerDay)
-            return Results.Json(new { error = "You have reached today's question limit." }, statusCode: 429);
+        var email = Email(user);
+        var demo = AssistantPolicy.IsDemo(email, o);
+        var perDay = AssistantPolicy.DailyLimit(email, o);
+        if (await asked.CountAsync(m => m.Conversation.UserId == uid && m.At >= dayStart, ct) >= perDay)
+            return Results.Json(new
+            {
+                error = demo
+                    ? $"The demo account has used today's {perDay} questions. Please try again tomorrow."
+                    : "You have reached today's question limit."
+            }, statusCode: 429);
         if (await asked.CountAsync(m => m.At >= dayStart, ct) >= o.QuestionsPerDay)
             return Results.Json(new { error = "The assistant has reached its daily limit. Please try again tomorrow." }, statusCode: 429);
+
+        // Every visitor shares the demo account, so its chats are never listed and are deleted after a day.
+        if (demo)
+            await db.AssistantConversations
+                .Where(c => c.UserId == uid && c.UpdatedAt < now.AddHours(-o.DemoChatHours))
+                .ExecuteDeleteAsync(ct);
 
         // Own conversation only. Somebody else's id looks exactly like one that does not exist.
         AssistantConversation? conversation = null;
@@ -115,12 +133,33 @@ public static class AssistantEndpoints
         });
     }
 
-    private static async Task<IResult> ListConversations(ClaimsPrincipal user, DocumentsDb db, CancellationToken ct)
+    private static async Task<IResult> ListConversations(
+        ClaimsPrincipal user, DocumentsDb db, IOptions<AssistantOptions> options, CancellationToken ct)
     {
+        if (AssistantPolicy.IsDemo(Email(user), options.Value))
+            return Results.Ok(Array.Empty<object>());                 // one shared login: never show one visitor's chats to the next
+
         var uid = UserId(user);
         var rows = await db.AssistantConversations.Where(c => c.UserId == uid)
             .OrderByDescending(c => c.UpdatedAt).Take(30).ToListAsync(ct);
         return Results.Ok(rows.Select(c => new { id = c.Id, title = c.Title, updatedAt = c.UpdatedAt }));
+    }
+
+    private static async Task<IResult> Usage(
+        ClaimsPrincipal user, DocumentsDb db, IOptions<AssistantOptions> options, CancellationToken ct)
+    {
+        var o = options.Value;
+        var uid = UserId(user);
+        var email = Email(user);
+        var dayStart = DateTime.UtcNow.Date;
+        var used = await db.AssistantMessages.CountAsync(
+            m => m.Role == "user" && m.Conversation.UserId == uid && m.At >= dayStart, ct);
+        return Results.Ok(new
+        {
+            usedToday = used,
+            limitToday = AssistantPolicy.DailyLimit(email, o),
+            historyKept = !AssistantPolicy.IsDemo(email, o)
+        });
     }
 
     private static async Task<IResult> GetConversation(Guid id, ClaimsPrincipal user, DocumentsDb db, CancellationToken ct)

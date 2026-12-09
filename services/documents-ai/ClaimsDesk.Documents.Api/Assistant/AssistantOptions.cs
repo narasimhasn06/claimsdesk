@@ -11,4 +11,7 @@ public sealed class AssistantOptions
     public int QuestionsPerUserPerMinute { get; set; } = 6;
     public int QuestionsPerUserPerDay { get; set; } = 40;
     public int QuestionsPerDay { get; set; } = 150;           // everyone together: protects the free-tier AI quota on the public demo
+    public string DemoEmail { get; set; } = "demo@summitbilling.test";   // the shared public demo account (empty = no demo rules)
+    public int DemoQuestionsPerDay { get; set; } = 20;                    // all demo visitors together
+    public int DemoChatHours { get; set; } = 24;                          // demo chats are deleted after this
 }
