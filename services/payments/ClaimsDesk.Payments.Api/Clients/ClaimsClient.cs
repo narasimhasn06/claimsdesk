@@ -7,11 +7,13 @@ namespace ClaimsDesk.Payments.Api.Clients;
 
 public sealed record ClaimBalance(int ClaimId, string ClaimNumber, int PatientId, decimal? BalanceDue);
 public sealed record ApplyPayment(string PaymentId, int ClaimId, decimal Amount, string Currency);
+public sealed record ClaimsPaymentRow(string PaymentId, int ClaimId, decimal Amount, string Currency);
 
 public interface IClaimsClient
 {
     Task<ClaimBalance?> GetBalanceAsync(int claimId, CancellationToken ct);
     Task<bool> ApplyPaymentAsync(ApplyPayment payment, CancellationToken ct);
+    Task<List<ClaimsPaymentRow>> ListPatientPaymentsAsync(CancellationToken ct);
 }
 
 public sealed class ClaimsClient : IClaimsClient
@@ -38,5 +40,12 @@ public sealed class ClaimsClient : IClaimsClient
     {
         using var res = await http.PostAsJsonAsync("internal/patient-payments", payment, ct);
         return res.IsSuccessStatusCode;
+    }
+
+    public async Task<List<ClaimsPaymentRow>> ListPatientPaymentsAsync(CancellationToken ct)
+    {
+        using var res = await http.GetAsync("internal/patient-payments", ct);
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<List<ClaimsPaymentRow>>(ct) ?? [];
     }
 }

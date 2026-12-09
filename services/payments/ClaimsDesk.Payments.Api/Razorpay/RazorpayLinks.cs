@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace ClaimsDesk.Payments.Api.Razorpay;
 
-public sealed record NewLink(long AmountMinor, string Currency, string ReferenceId, string Description);
+public sealed record NewLink(long AmountMinor, string Currency, string ReferenceId, string Description, string? CallbackUrl = null);
 public sealed record LinkResult(bool Ok, string? Id, string? ShortUrl, string? Error);
 
 public interface IRazorpayLinks
@@ -35,16 +35,21 @@ public sealed class RazorpayLinks : IRazorpayLinks
     public async Task<LinkResult> CreateAsync(NewLink link, CancellationToken ct)
     {
         if (!configured) return new(false, null, null, "not-configured");
-        var body = new
+        var body = new Dictionary<string, object>
         {
-            amount = link.AmountMinor,
-            currency = link.Currency,
-            accept_partial = false,
-            reference_id = link.ReferenceId,
-            description = link.Description,
-            reminder_enable = false,
-            notify = new { sms = false, email = false }       // we send the message ourselves
+            ["amount"] = link.AmountMinor,
+            ["currency"] = link.Currency,
+            ["accept_partial"] = false,
+            ["reference_id"] = link.ReferenceId,
+            ["description"] = link.Description,
+            ["reminder_enable"] = false,
+            ["notify"] = new { sms = false, email = false }       // we send the message ourselves
         };
+        if (!string.IsNullOrWhiteSpace(link.CallbackUrl))
+        {
+            body["callback_url"] = link.CallbackUrl;
+            body["callback_method"] = "get";                      // Razorpay requires "get" whenever callback_url is set
+        }
         try
         {
             using var res = await http.PostAsJsonAsync("v1/payment_links", body, ct);

@@ -16,6 +16,7 @@ public static class InternalPaymentEndpoints
         var g = app.MapGroup("/internal").AllowAnonymous();      // no route in the gateway; the secret is the guard
         g.MapGet("/claims/{id:int}/balance", Balance);
         g.MapPost("/patient-payments", Apply);
+        g.MapGet("/patient-payments", ListPayments);              // for the Payments service's ledger check
     }
 
     private static bool Allowed(HttpRequest req, IConfiguration cfg)
@@ -36,6 +37,17 @@ public static class InternalPaymentEndpoints
             claimId = c.Id, claimNumber = c.ClaimNumber, patientId = c.PatientId,
             balanceDue = ClaimRules.PatientBalance(c)
         });
+    }
+
+    // Every patient payment applied on a claim, so the Payments service can compare its own ledger with ours.
+    private static async Task<IResult> ListPayments(HttpRequest req, IConfiguration cfg, ClaimsDb db)
+    {
+        if (!Allowed(req, cfg)) return Results.Unauthorized();
+        var rows = await db.PatientPayments.AsNoTracking()
+            .OrderByDescending(p => p.PaidAt).Take(5000)
+            .Select(p => new { p.PaymentId, p.ClaimId, p.Amount, p.Currency })
+            .ToListAsync();
+        return Results.Ok(rows);
     }
 
     private static async Task<IResult> Apply(ApplyPaymentRequest r, HttpRequest req, IConfiguration cfg,

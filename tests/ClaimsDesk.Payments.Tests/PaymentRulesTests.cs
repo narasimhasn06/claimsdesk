@@ -50,6 +50,8 @@ public class PaymentServiceTests(PaymentsTestDb fx) : IClassFixture<PaymentsTest
             Applied.Add(payment);
             return Task.FromResult(Accept);
         }
+        public readonly List<ClaimsPaymentRow> Ledger = [];
+        public Task<List<ClaimsPaymentRow>> ListPatientPaymentsAsync(CancellationToken ct) => Task.FromResult(Ledger.ToList());
     }
 
     private sealed class FakeRazorpay : IRazorpayLinks
@@ -84,7 +86,7 @@ public class PaymentServiceTests(PaymentsTestDb fx) : IClassFixture<PaymentsTest
         var razorpay = new FakeRazorpay();
         var notifier = new FakeNotifier();
         var svc = new PaymentService(fx.Open(), razorpay, claims, notifier,
-            Options.Create(new RazorpayOptions { Currency = currency }), TimeProvider.System,
+            Options.Create(new RazorpayOptions { Currency = currency, WebhookSecret = "test-webhook-secret" }), TimeProvider.System,
             NullLogger<PaymentService>.Instance);
         return new Rig(svc, claims, razorpay, notifier, claimId);
     }
@@ -280,5 +282,58 @@ public class PaymentServiceTests(PaymentsTestDb fx) : IClassFixture<PaymentsTest
         await r.Svc.HandleWebhookAsync(NewId("evt_"), new("payment_link.expired", r.Razorpay.LinkId, null, 0, null), default);
         using var check = fx.Open();
         Assert.Equal("paid", (await check.Links.SingleAsync(l => l.ClaimId == r.ClaimId)).Status);
+    }
+
+    // ---- Day 11: thank-you status, receipts, ledger check ----
+
+    [FactIfDb]
+    public async Task The_thank_you_status_follows_the_webhook()
+    {
+        var r = Make(25m);
+        var link = (await r.Svc.CreateLinkAsync(r.ClaimId, null, default)).Link!;
+
+        var before = await r.Svc.StatusByReferenceAsync(link.ReferenceId, default);
+        Assert.Equal("created", before!.Status);
+        Assert.Null(before.PaymentId);
+
+        await r.Svc.HandleWebhookAsync(NewId("evt_"), Paid(r, NewId("pay_")), default);
+
+        var after = await r.Svc.StatusByReferenceAsync(link.ReferenceId, default);
+        Assert.Equal("paid", after!.Status);
+        Assert.NotNull(after.PaymentId);
+        Assert.False(string.IsNullOrEmpty(after.Sig));
+        Assert.Null(await r.Svc.StatusByReferenceAsync("c0-doesnotexist", default));
+    }
+
+    [FactIfDb]
+    public async Task A_receipt_opens_only_with_its_own_signature()
+    {
+        var r = Make(25m);
+        var link = (await r.Svc.CreateLinkAsync(r.ClaimId, null, default)).Link!;
+        await r.Svc.HandleWebhookAsync(NewId("evt_"), Paid(r, NewId("pay_")), default);
+        var status = await r.Svc.StatusByReferenceAsync(link.ReferenceId, default);
+
+        var receipt = await r.Svc.GetReceiptAsync(status!.PaymentId!.Value, status.Sig, default);
+        Assert.NotNull(receipt);
+        Assert.Equal(25m, receipt!.Amount);
+        Assert.StartsWith("R-", receipt.ReceiptNumber);
+        Assert.Null(await r.Svc.GetReceiptAsync(status.PaymentId.Value, "0000", default));
+        Assert.Single(await r.Svc.ReceiptsForClaimAsync(r.ClaimId, default));
+    }
+
+    [FactIfDb]
+    public async Task The_ledger_check_flags_a_payment_the_claim_never_received()
+    {
+        var r = Make(25m);
+        await OpenLink(r);
+        var pid = NewId("pay_");
+        await r.Svc.HandleWebhookAsync(NewId("evt_"), Paid(r, pid), default);
+
+        var before = await r.Svc.CheckLedgersAsync(default);
+        Assert.Contains(before.Differences, d => d.PaymentId == pid && d.Problem == "missing-in-claims");
+
+        r.Claims.Ledger.Add(new ClaimsPaymentRow(pid, r.ClaimId, 25m, "USD"));
+        var after = await r.Svc.CheckLedgersAsync(default);
+        Assert.DoesNotContain(after.Differences, d => d.PaymentId == pid);
     }
 }

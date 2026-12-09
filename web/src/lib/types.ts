@@ -65,3 +65,35 @@ export type AlertHistoryRow = { id: number; at: string; kind: string; subject: s
 export type ContactView = { channel: string; optedOut: boolean; phoneMasked: string; quietStartHour: number | null; quietEndHour: number | null; timeZone: string }
 export type MessageLogRow = { id: number; at: string; kind: string; channel: string; claimId: number; status: string; errorCode: string | null }
 
+
+export type PaymentStatus = { status: string; amount: number; currency: string; paymentId: string | null; sig: string | null }
+export type PublicReceipt = { paymentId: string; receiptNumber: string; amount: number; currency: string; paidAt: string }
+export type ReceiptRow = PublicReceipt & { sig: string }
+
+export type LedgerDifference = { paymentId: string; claimId: number; problem: string; paymentsAmount: number | null; claimsAmount: number | null }
+export type LedgerCheck = {
+  paymentsCount: number; claimsCount: number; paymentsTotal: number; claimsTotal: number
+  differences: LedgerDifference[]
+}
+
+export type CollectionsReport = {
+  days: number; totalInsurer: number; totalPatient: number
+  perDay: { day: string; insurer: number; patient: number }[]
+  byPayer: { payer: string; insurer: number; patient: number }[]
+}
+
+export type ReconRow = {
+  claimId: number; claimNumber: string; payer: string; status: ClaimStatus
+  billed: number; allowed: number | null; adjustment: number
+  insurerPaid: number; patientPaid: number; openBalance: number; difference: number
+  state: 'Check' | 'Patient owes' | 'Settled' | 'Denied' | 'Pending'
+}
+export type ReconciliationReport = {
+  totals: {
+    claims: number; billed: number; adjustments: number; allowed: number
+    insurerPaid: number; patientPaid: number; collected: number; openBalance: number
+    deniedBilled: number; pendingBilled: number; checks: number
+  }
+  rows: ReconRow[]
+  truncated: boolean
+}

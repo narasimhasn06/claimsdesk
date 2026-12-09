@@ -44,6 +44,8 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - WhatsApp is sandbox only: the join expires after 3 days, and free-form text works only within 24 hours of the patient's last message.
 - The Twilio trial only accepts template sends (ContentSid), so custom message text is rejected on SMS (572006) and WhatsApp (21654); live delivery is untested.
 - Payments run in Razorpay test mode only. Localhost can't receive webhooks, so the local run uses scripts/simulate-payment.ps1, a signed simulator.
+- The thank-you page and the receipt link are public by design. They show only an amount, a date and a receipt number, and the receipt link is signed so it can't be guessed. Anyone who has a receipt link can open it, as with a bank receipt.
+- The reconciliation report counts Razorpay test payments at face value whatever the test currency (USD or INR). A payment link that stays open after another link on the same claim is paid can still be paid, which overpays the claim; the report flags that as Check.
 
 ## Documentation
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)

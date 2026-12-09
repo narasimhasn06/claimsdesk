@@ -24,3 +24,32 @@ public static class PaymentRules
 
     public static string Describe(string claimNumber) => $"Patient balance, claim {Last4(claimNumber)}";
 }
+
+    public sealed record LedgerEntry(string PaymentId, int ClaimId, decimal Amount);
+    public sealed record LedgerDifference(string PaymentId, int ClaimId, string Problem, decimal? PaymentsAmount, decimal? ClaimsAmount);
+    public sealed record LedgerCheck(int PaymentsCount, int ClaimsCount, decimal PaymentsTotal, decimal ClaimsTotal,
+        IReadOnlyList<LedgerDifference> Differences);
+
+    public static class LedgerRules
+    {
+        /// <summary>Lists the payments one side has and the other lacks, or has with another amount or claim.</summary>
+        public static LedgerCheck Compare(IReadOnlyList<LedgerEntry> payments, IReadOnlyList<LedgerEntry> claims)
+        {
+            var theirs = claims.GroupBy(c => c.PaymentId).ToDictionary(g => g.Key, g => g.First());
+            var seen = new HashSet<string>();
+            var differences = new List<LedgerDifference>();
+
+            foreach (var p in payments)
+            {
+                seen.Add(p.PaymentId);
+                if (!theirs.TryGetValue(p.PaymentId, out var c))
+                    differences.Add(new LedgerDifference(p.PaymentId, p.ClaimId, "missing-in-claims", p.Amount, null));
+                else if (c.Amount != p.Amount || c.ClaimId != p.ClaimId)
+                    differences.Add(new LedgerDifference(p.PaymentId, p.ClaimId, "different", p.Amount, c.Amount));
+            }
+            foreach (var c in theirs.Values.Where(x => !seen.Contains(x.PaymentId)))
+                differences.Add(new LedgerDifference(c.PaymentId, c.ClaimId, "missing-in-payments", null, c.Amount));
+
+            return new LedgerCheck(payments.Count, claims.Count, payments.Sum(p => p.Amount), claims.Sum(c => c.Amount), differences);
+        }
+    }

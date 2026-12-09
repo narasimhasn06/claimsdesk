@@ -17,7 +17,13 @@ public static class PaymentsEndpoints
         var g = app.MapGroup("/api/payments");
         g.MapPost("/links", CreateLink).RequireAuthorization(Policies.Edit);              // Admin, Biller
         g.MapGet("/claims/{claimId:int}", ListForClaim).RequireAuthorization(Policies.Edit);
+        g.MapGet("/claims/{claimId:int}/receipts", ReceiptsForClaim).RequireAuthorization(Policies.Edit);
+        g.MapGet("/reconciliation", CheckLedgers).RequireAuthorization(Policies.Edit);
         g.MapPost("/webhook", Webhook).AllowAnonymous();                                  // Razorpay; the signature is the guard
+
+        var pub = g.MapGroup("/public").AllowAnonymous();                                 // the patient, not signed in
+        pub.MapGet("/status", PublicStatus);                                              // guard: an unguessable reference id
+        pub.MapGet("/receipt/{paymentId:guid}", PublicReceipt);                           // guard: the receipt signature
     }
 
     private static async Task<IResult> CreateLink(CreateLinkRequest req, PaymentService svc,
@@ -44,6 +50,36 @@ public static class PaymentsEndpoints
 
     private static async Task<IResult> ListForClaim(int claimId, PaymentService svc, CancellationToken ct) =>
         Results.Ok(await svc.ListForClaimAsync(claimId, ct));
+
+    private static async Task<IResult> ReceiptsForClaim(int claimId, PaymentService svc, CancellationToken ct) =>
+        Results.Ok(await svc.ReceiptsForClaimAsync(claimId, ct));
+
+    private static async Task<IResult> CheckLedgers(PaymentService svc, IAuditLog audit, CancellationToken ct)
+    {
+        try
+        {
+            var check = await svc.CheckLedgersAsync(ct);
+            await audit.WriteAsync("View", "Report", "ledger-check", $"{check.Differences.Count} differences");
+            return Results.Ok(check);
+        }
+        catch (HttpRequestException)
+        {
+            return Results.Problem("The Claims service could not be reached.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private static async Task<IResult> PublicStatus(string? reference, PaymentService svc, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(reference) || reference.Length > 40) return Results.NotFound();
+        var status = await svc.StatusByReferenceAsync(reference, ct);
+        return status is null ? Results.NotFound() : Results.Ok(status);
+    }
+
+    private static async Task<IResult> PublicReceipt(Guid paymentId, string? sig, PaymentService svc, CancellationToken ct)
+    {
+        var receipt = await svc.GetReceiptAsync(paymentId, sig, ct);
+        return receipt is null ? Results.NotFound() : Results.Ok(receipt);
+    }
 
     private static async Task<IResult> Webhook(HttpRequest req, PaymentService svc,
         IOptions<RazorpayOptions> options, ILogger<PaymentService> log, CancellationToken ct)

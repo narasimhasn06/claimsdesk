@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { api } from '../lib/api'
 import { formatDate, formatDateTime, formatMoney, statusLabel } from '../lib/format'
 import type { ClaimDetail } from '../lib/types'
-import { Card, ErrorNote, PageHeader, Skeleton, StatusChip } from '../components/ui'
+import { Card, Chip, ErrorNote, PageHeader, Skeleton, StatusChip } from '../components/ui'
 import ChangeStatus from '../components/ChangeStatus'
 import { canEdit, useAuth } from '../lib/session'
 import PatientPaymentCard from '../components/PatientPaymentCard'
@@ -23,7 +23,12 @@ export default function ClaimDetailPage() {
   return (
     <section className="space-y-4">
       <Link to="/claims" className="text-sm text-brand hover:underline">← All claims</Link>
-      <PageHeader title={c.claimNumber} subtitle={`${c.payer} · service date ${formatDate(c.dateOfService)}`} actions={<StatusChip status={c.status} />} />
+      <PageHeader title={c.claimNumber} subtitle={`${c.payer} · service date ${formatDate(c.dateOfService)}`} actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip status={c.status} />
+          {c.patientBalance === 0 && c.patientPaidAmount > 0 && <Chip tone="ok">Patient paid in full</Chip>}
+        </div>
+      } />
 
       <Card>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">

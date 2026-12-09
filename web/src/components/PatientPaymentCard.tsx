@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, apiPost, type ApiError } from '../lib/api'
-import { formatDateTime, formatMoney, type Tone } from '../lib/format'
+import { formatDateTime, formatMoney, formatMoneyIn, type Tone } from '../lib/format'
+import type { ReceiptRow } from '../lib/types'
 import { Button, Card, Chip, ErrorNote } from './ui'
 
 type PaymentLinkRow = {
@@ -12,19 +13,35 @@ type PaymentLinkRow = {
 const linkTone = (s: string): Tone =>
   ({ paid: 'ok', created: 'info', error: 'bad', expired: 'neutral', cancelled: 'neutral' } as Record<string, Tone>)[s] ?? 'neutral'
 
-// A link carries its own currency (USD or INR, see Day 10 Step 1.3); claim amounts stay in dollars.
-const linkMoney = (n: number, currency: string) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(n)
-
 export default function PatientPaymentCard({ claimId, balance, paid }: { claimId: number; balance: number | null; paid: number }) {
   const qc = useQueryClient()
   const [note, setNote] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
 
+  // While a link is open, look again every 5 seconds so a payment shows up without a refresh.
   const links = useQuery({
     queryKey: ['payment-links', claimId],
     queryFn: () => api<PaymentLinkRow[]>(`/api/payments/claims/${claimId}`),
+    refetchInterval: q => (q.state.data?.some(l => l.status === 'created') ? 5000 : false),
   })
+  const receipts = useQuery({
+    queryKey: ['receipts', claimId],
+    queryFn: () => api<ReceiptRow[]>(`/api/payments/claims/${claimId}/receipts`),
+  })
+
+  // An open link that closes is most likely a payment: clear the old message and reload the numbers.
+  const openCount = links.data?.filter(l => l.status === 'created').length ?? 0
+  const prevOpen = useRef(openCount)
+  useEffect(() => {
+    if (openCount < prevOpen.current) {
+      setNote(null)
+      void qc.invalidateQueries({ queryKey: ['claim'] })
+      void qc.invalidateQueries({ queryKey: ['receipts', claimId] })
+      void qc.invalidateQueries({ queryKey: ['summary'] })
+      void qc.invalidateQueries({ queryKey: ['collections'] })
+    }
+    prevOpen.current = openCount
+  }, [openCount, qc, claimId])
 
   const create = useMutation({
     mutationFn: () => apiPost<{ shortUrl: string; reused: boolean }>('/api/payments/links', { claimId }),
@@ -69,7 +86,7 @@ export default function PatientPaymentCard({ claimId, balance, paid }: { claimId
           {links.data.map(l => (
             <li key={l.id} className="flex flex-wrap items-center gap-2">
               <span className="text-muted">{formatDateTime(l.createdAt)}</span>
-              <span className="tabular-nums">{linkMoney(l.amount, l.currency)}</span>
+              <span className="tabular-nums">{formatMoneyIn(l.amount, l.currency)}</span>
               <Chip tone={linkTone(l.status)}>{l.status}</Chip>
               {l.status === 'created' && l.shortUrl && (
                 <>
@@ -82,6 +99,23 @@ export default function PatientPaymentCard({ claimId, balance, paid }: { claimId
             </li>
           ))}
         </ul>
+      )}
+
+      {receipts.data && receipts.data.length > 0 && (
+        <div className="mt-4">
+          <p className="text-label text-muted">Receipts</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {receipts.data.map(r => (
+              <li key={r.paymentId} className="flex flex-wrap items-center gap-2">
+                <span className="font-mono">{r.receiptNumber}</span>
+                <span className="tabular-nums">{formatMoneyIn(r.amount, r.currency)}</span>
+                <span className="text-muted">{formatDateTime(r.paidAt)}</span>
+                <a className="text-brand hover:underline" target="_blank" rel="noreferrer"
+                  href={`/receipt/${r.paymentId}?sig=${r.sig}`}>Open receipt</a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Card>
   )

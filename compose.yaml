@@ -84,6 +84,7 @@ services:
       Razorpay__KeySecret: ${RAZORPAY_KEY_SECRET:-}
       Razorpay__WebhookSecret: ${RAZORPAY_WEBHOOK_SECRET:-}
       Razorpay__Currency: ${RAZORPAY_CURRENCY:-USD}
+      Razorpay__CallbackUrl: ${RAZORPAY_CALLBACK_URL:-}
       Internal__Secret: ${PAYMENTS_INTERNAL_SECRET:?set PAYMENTS_INTERNAL_SECRET in .env}
       Internal__ClaimsUrl: http://claims-api:8080/
       Messaging__EventsUrl: http://notifications-api:8080/internal/claim-events

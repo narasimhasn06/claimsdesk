@@ -6,6 +6,7 @@ public sealed class RazorpayOptions
     public string KeySecret { get; set; } = "";
     public string WebhookSecret { get; set; } = "";
     public string Currency { get; set; } = "USD";     // USD or INR, see Step 1.3
+    public string CallbackUrl { get; set; } = "";     // where Razorpay sends the patient after paying; empty = no redirect
 }
 
 public sealed class InternalOptions                  // shared with the Claims service

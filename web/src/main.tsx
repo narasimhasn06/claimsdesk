@@ -12,15 +12,21 @@ import ReviewQueuePage from './pages/ReviewQueuePage'
 import ReviewPage from './pages/ReviewPage'
 import './index.css'
 import SettingsPage from './pages/SettingsPage'
+import ThankYouPage from './pages/ThankYouPage'
+import ReceiptPage from './pages/ReceiptPage'
+import ReportsPage from './pages/ReportsPage'
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  { path: '/pay/thanks', element: <ThankYouPage /> },       // public: the patient lands here after paying
+  { path: '/receipt/:id', element: <ReceiptPage /> },       // public: the link carries its own signature
   {
     element: <AppLayout />,
     children: [
       { path: '/', element: <DashboardPage /> },
       { path: '/claims', element: <ClaimsPage /> },
       { path: '/claims/:id', element: <ClaimDetailPage /> },
+      { path: '/reports', element: <ReportsPage /> },
       { path: '/review', element: <ReviewQueuePage /> },
       { path: '/review/:id', element: <ReviewPage /> },
       { path: '/settings', element: <SettingsPage /> },

@@ -127,4 +127,17 @@ public class InternalPaymentEndpointTests(ClaimsFactory f) : IClassFixture<Claim
             Payment("pay_" + Guid.NewGuid().ToString("N")[..16], 2_000_000_000, 5m));
         Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
     }
+
+    [FactIfDb]
+    public async Task The_list_of_applied_payments_needs_the_secret()
+    {
+        var id = await f.AddPaidClaimAsync();
+        var payId = "pay_" + Guid.NewGuid().ToString("N")[..16];
+        (await Client().PostAsJsonAsync("/internal/patient-payments", Payment(payId, id, 5m))).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client(null).GetAsync("/internal/patient-payments")).StatusCode);
+
+        var list = await Body(await Client().GetAsync("/internal/patient-payments"));
+        Assert.Contains(list.EnumerateArray(), e => e.GetProperty("paymentId").GetString() == payId);
+    }
 }

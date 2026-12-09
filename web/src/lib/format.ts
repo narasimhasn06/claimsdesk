@@ -21,3 +21,6 @@ export const statusLabel = (s: string) => claimLabels[s as ClaimStatus] ?? docLa
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'neutral'
 export const statusTone = (s: string): Tone =>
   ({ Paid: 'ok', Imported: 'ok', PartiallyPaid: 'warn', NeedsReview: 'warn', InReview: 'info', Processing: 'info', Denied: 'bad' } as Record<string, Tone>)[s] ?? 'neutral'
+/** For amounts that carry their own currency, like a Razorpay payment (USD or INR in test mode). */
+export const formatMoneyIn = (n: number, currency: string) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(n)

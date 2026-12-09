@@ -4,12 +4,13 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveCo
 import { api } from '../lib/api'
 import { canEdit, useAuth } from '../lib/session'
 import { formatMoney, statusLabel } from '../lib/format'
-import type { ClaimSummary, DocRow } from '../lib/types'
+import type { ClaimSummary, CollectionsReport, DocRow } from '../lib/types'
 import { Card, EmptyState, ErrorNote, PageHeader, Skeleton } from '../components/ui'
 
 const statusColor: Record<string, string> = {
   Paid: 'var(--ok)', PartiallyPaid: 'var(--chart-2)', Denied: 'var(--bad)', InReview: 'var(--info)', Submitted: 'var(--muted)',
 }
+const compactMoney = (v: number) => (v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v)}`)
 const axis = { fontSize: 12, fill: 'var(--muted)' }
 const tooltip = {
   contentStyle: { background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--ink)' },
@@ -44,18 +45,21 @@ export default function DashboardPage() {
     queryFn: () => api<DocRow[]>('/api/documents?status=NeedsReview'),
     enabled: canEdit(user),                // Viewers can't read documents
   })
+  const collections = useQuery({ queryKey: ['collections'], queryFn: () => api<CollectionsReport>('/api/claims/reports/collections?days=30') })
   const s = summary.data
+  const col = collections.data
 
   return (
     <section>
       <PageHeader title="Dashboard" subtitle="Summit Billing Partners · fake demo data" />
       {summary.error && <ErrorNote message={(summary.error as Error).message} />}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         {!s ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24 w-full" />) : <>
           <Tile label="Claims" value={String(s.total)} to="/claims" />
           <Tile label="Billed" value={formatMoney(s.billed)} />
           <Tile label="Paid" value={formatMoney(s.paid)} />
+          <Tile label="Collected, 30 days" value={col ? formatMoney(col.totalInsurer + col.totalPatient) : '…'} to="/reports" />
           {canEdit(user) && <Tile label="Waiting for review" value={queue.data ? String(queue.data.length) : '…'} to="/review" />}
         </>}
       </div>
@@ -108,6 +112,34 @@ export default function DashboardPage() {
                 <YAxis allowDecimals={false} tick={axis} stroke="var(--line)" width={28} />
                 <Tooltip {...tooltip} />
                 <Bar dataKey="count" name="Claims" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+
+          <ChartCard title="Collections by day (last 30 days)" empty={!col || col.perDay.every(d => d.insurer + d.patient === 0)}>
+            <ResponsiveContainer>
+              <BarChart data={(col?.perDay ?? []).map(d => ({ ...d, label: d.day.slice(5) }))} margin={{ left: 0, right: 8 }}>
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis dataKey="label" tick={axis} stroke="var(--line)" interval="preserveStartEnd" />
+                <YAxis tick={axis} stroke="var(--line)" width={44} tickFormatter={compactMoney} />
+                <Tooltip {...tooltip} formatter={(v) => formatMoney(Number(v))} />
+                <Legend wrapperStyle={{ fontSize: 12, color: 'var(--muted)' }} />
+                <Bar dataKey="insurer" name="Insurer" stackId="c" fill="var(--chart-1)" />
+                <Bar dataKey="patient" name="Patients" stackId="c" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+
+          <ChartCard title="Collected by payer (last 30 days)" empty={!col || col.byPayer.length === 0}>
+            <ResponsiveContainer>
+              <BarChart data={col?.byPayer ?? []} margin={{ left: 8, right: 8 }}>
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis dataKey="payer" tick={axis} stroke="var(--line)" tickFormatter={(v: string) => v.split(' ')[0]} />
+                <YAxis tick={axis} stroke="var(--line)" width={44} tickFormatter={compactMoney} />
+                <Tooltip {...tooltip} formatter={(v) => formatMoney(Number(v))} />
+                <Legend wrapperStyle={{ fontSize: 12, color: 'var(--muted)' }} />
+                <Bar dataKey="insurer" name="Insurer" stackId="p" fill="var(--chart-1)" />
+                <Bar dataKey="patient" name="Patients" stackId="p" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartCard>

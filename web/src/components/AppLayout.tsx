@@ -12,6 +12,7 @@ export default function AppLayout() {
   const nav = [
     { to: '/', label: 'Dashboard' },
     { to: '/claims', label: 'Claims' },
+    { to: '/reports', label: 'Reports' },
     ...(canEdit(user) ? [{ to: '/review', label: 'Review' }] : []),   // Viewers can't open documents
     { to: '/settings', label: 'Settings' },
   ]
