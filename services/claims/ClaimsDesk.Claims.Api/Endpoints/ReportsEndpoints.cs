@@ -15,6 +15,7 @@ public static class ReportsEndpoints
         var g = app.MapGroup("/api/claims/reports");
         g.MapGet("/reconciliation", ReconciliationReport).RequireAuthorization(Policies.Read);
         g.MapGet("/collections", CollectionsReport).RequireAuthorization(Policies.Read);
+        g.MapGet("/denials", DenialsReport).RequireAuthorization(Policies.Read);
     }
 
     private static async Task<IResult> ReconciliationReport(ClaimsDb db, IAuditLog audit)
@@ -73,5 +74,35 @@ public static class ReportsEndpoints
             PerDay = perDay,
             ByPayer = byPayer
         });
+    }
+
+    private static async Task<IResult> DenialsReport(ClaimsDb db, IAuditLog audit, DateOnly? from, DateOnly? to)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var start = from ?? new DateOnly(today.Year, today.Month, 1);     // default: this month so far
+        var end = to ?? today;
+        if (end < start)
+            return Results.Problem("'to' can't be before 'from'.", statusCode: StatusCodes.Status400BadRequest);
+        if (end.DayNumber - start.DayNumber > 366)
+            return Results.Problem("The date range can't be longer than one year.", statusCode: StatusCodes.Status400BadRequest);
+
+        var denied = await db.Claims.AsNoTracking()
+            .Where(c => c.Status == ClaimStatus.Denied && c.DenialReason != null)
+            .Select(c => new { c.Id, c.ClaimNumber, Reason = c.DenialReason!, c.UpdatedAt })
+            .ToListAsync();
+        var ids = denied.Select(c => c.Id).ToList();
+        var deniedOn = (await db.StatusHistory.AsNoTracking()
+                .Where(h => ids.Contains(h.ClaimId) && h.ToStatus == ClaimStatus.Denied)
+                .GroupBy(h => h.ClaimId)
+                .Select(g => new { ClaimId = g.Key, On = g.Max(h => h.ChangedAt) })
+                .ToListAsync())
+            .ToDictionary(x => x.ClaimId, x => x.On);
+
+        var (total, groups) = DenialRules.Build(
+            denied.Select(c => new DeniedClaim(c.Id, c.ClaimNumber, c.Reason, deniedOn.GetValueOrDefault(c.Id, c.UpdatedAt))),
+            start, end);
+
+        await audit.WriteAsync("View", "Report", "denials", $"{start:yyyy-MM-dd} to {end:yyyy-MM-dd}, {total} claims");
+        return Results.Ok(new { From = start, To = end, Total = total, Reasons = groups });
     }
 }

@@ -7,7 +7,7 @@ Today ClaimsDesk handles **fake data only**, so no business associate agreement 
 | Neon | Postgres database | All app data, fake | None | Confirm a plan with a BAA; keep encrypted fields |
 | Render | API hosting (Oregon) | Requests and responses, fake | None | Paid plan with a BAA, or move to hosting that signs one |
 | Vercel | Web hosting and proxy | Page assets; API requests pass through the rewrite | None | Plan with a BAA, or serve the web app elsewhere |
-| Google (Gemini) | AI extraction | Fake documents | None; the free tier is for fake data only | Paid plan or a Google Cloud service covered by a BAA |
+| Google (Gemini) | AI extraction and the staff assistant | Fake documents. For the assistant: the staff question, claim numbers, amounts, CPT codes, payer names, denial reasons and status dates. Never patient name, date of birth, member id or diagnosis codes | None; the free tier is for fake data only | Paid plan or a Google Cloud service covered by a BAA |
 | Brevo | Alert and support email | Alert text with ids, support screenshots (masked), fake | None | BAA, or keep patient data out of all emails (current rule) |
 | Slack | Support and denial alerts | Ids and counts only | None | No patient data in Slack; BAA if that ever changes |
 | Telegram | Denial alerts (local n8n only) | Ids and counts only | None | Same rule; consider dropping it for real data |

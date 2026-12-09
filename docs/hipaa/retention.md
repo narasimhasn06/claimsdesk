@@ -9,6 +9,7 @@ ClaimsDesk holds fake data only. This note states what is kept today and the tar
 | Audit log | Kept; append-only; never purged | At least 6 years (HIPAA documentation period) |
 | Error log | Kept; no automatic purge; carries no patient details | 90 days, then delete |
 | Alert history | Kept; ids and counts only | 90 days |
+| Assistant conversations (encrypted) | Until the user deletes them; no automatic purge | 90 days, then delete |
 | Refresh tokens | Expire after 8 hours; revoked at sign-out | Unchanged |
 | Backups | Provider's free-tier defaults | Defined retention under a paid plan with a BAA |
 

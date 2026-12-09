@@ -45,12 +45,14 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - The Twilio trial only accepts template sends (ContentSid), so custom message text is rejected on SMS (572006) and WhatsApp (21654); live delivery is untested.
 - Payments run in Razorpay test mode only. Localhost can't receive webhooks, so the local run uses scripts/simulate-payment.ps1, a signed simulator.
 - The thank-you page and the receipt link are public by design. They show only an amount, a date and a receipt number, and the receipt link is signed so it can't be guessed. Anyone who has a receipt link can open it, as with a bank receipt.
+- The staff assistant (`/api/assistant`) answers read-only questions about claims through six fixed lookups, acting as the signed-in user. It can still misread a figure the lookup returned correctly, so staff should open the cited claim before acting. Every claim number in an answer must come from a lookup made for that question; anything else is withheld, and off-topic questions get a fixed refusal. Limits: 6 questions a minute and 40 a day per person, 150 a day in total.
+- Gemini 3 attaches a signature to each tool call that the OpenAI-compatible .NET client drops, so the assistant runs its own tool loop and hands lookup results back to the model as text.
 - The reconciliation report counts Razorpay test payments at face value whatever the test currency (USD or INR). A payment link that stays open after another link on the same claim is paid can still be paid, which overpays the claim; the report flags that as Check.
 
 ## Documentation
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
 - [Security scan](docs/security/zap-2026-12.md)
-- [Evaluation results](tests/eval/results.md)
+- [Evaluation results](tests/eval/results.md) and the [assistant evaluation](tests/eval/assistant-results.md)
 - [Case study](docs/case-studies/05-claimsdesk.md), a [4-minute narrated walkthrough](https://youtu.be/K-hq3Y8hV0U), and three short screen recordings: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
 
 ## Run it locally
@@ -61,4 +63,4 @@ docker compose up -d --build
 Web dev server: `cd web`, `npm install`, `npm run dev`. Tests: `dotnet test`.
 
 ## Coming next (Phase 2)
-Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10). Next: An AI assistant, PDF and Excel export, scheduled report emails.
+Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10), AI assistant backend (Day 12). Next: the assistant's chat screen, PDF and Excel export, scheduled report emails.

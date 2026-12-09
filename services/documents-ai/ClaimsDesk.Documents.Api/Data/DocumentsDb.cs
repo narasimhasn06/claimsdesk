@@ -46,6 +46,8 @@ public sealed class DocumentsDb(DbContextOptions<DocumentsDb> options, FieldCiph
 {
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+    public DbSet<AssistantConversation> AssistantConversations => Set<AssistantConversation>();
+    public DbSet<AssistantMessage> AssistantMessages => Set<AssistantMessage>();
        
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -71,6 +73,27 @@ public sealed class DocumentsDb(DbContextOptions<DocumentsDb> options, FieldCiph
             e.ToTable("stored_files");
             e.HasKey(f => f.Name);
             e.Property(f => f.Name).HasMaxLength(64);
+        });
+        b.Entity<AssistantConversation>(e =>
+        {
+            e.ToTable("assistant_conversations");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.UserId).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Title).HasConversion(encrypted);
+            e.HasIndex(x => new { x.UserId, x.UpdatedAt });
+        });
+        b.Entity<AssistantMessage>(e =>
+        {
+            e.ToTable("assistant_messages");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Role).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Content).HasConversion(encrypted);
+            e.Property(x => x.Outcome).HasMaxLength(16);
+            e.Property(x => x.Tools).HasMaxLength(200);
+            e.HasOne(x => x.Conversation).WithMany(c => c.Messages)
+                .HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.ConversationId, x.At });
+            e.HasIndex(x => x.At);                          // the per-day question counts
         });
     }
 }

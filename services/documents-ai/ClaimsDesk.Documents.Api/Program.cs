@@ -1,4 +1,5 @@
 using ClaimsDesk.Documents.Api.Ai;
+using ClaimsDesk.Documents.Api.Assistant;
 using ClaimsDesk.Documents.Api.Clients;
 using ClaimsDesk.Documents.Api.Data;
 using ClaimsDesk.Documents.Api.Endpoints;
@@ -33,6 +34,13 @@ builder.Services.AddSingleton<ServiceTokens>();
 builder.Services.AddHttpContextAccessor();   // skip if it's already there
 builder.Services.AddHttpClient<ClaimsClient>(c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:Claims"] ?? "http://localhost:8081/"));
+builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.Section));
+builder.Services.AddHttpClient<IClaimsReader, ClaimsReader>(c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["Services:Claims"] ?? "http://localhost:8081/");   // same setting as ClaimsClient
+    c.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddScoped<AssistantService>();
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = DocumentText.MaxBytes + 64 * 1024);
 builder.Services.AddOpenApi();
 
@@ -48,6 +56,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapDocumentEndpoints();
 app.MapIntakeEndpoints();                    // next to the other Map...Endpoints() 
+app.MapAssistantEndpoints();
 
 using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<DocumentsDb>().Database.MigrateAsync();
