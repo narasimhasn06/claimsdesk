@@ -489,3 +489,6 @@ uploads/
 intake/*
 !intake/.gitkeep
 .env.before-*
+
+# ZAP writes its run plan next to the reports
+docs/security/zap.yaml
