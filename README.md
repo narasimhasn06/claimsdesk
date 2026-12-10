@@ -48,6 +48,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - AI extraction uses Google's Gemini through its OpenAI-compatible endpoint, which limits server regions.
 - The demo uses Gemini's free tier, which Google drops first when it is busy (HTTP 503). Extraction and the assistant then say the AI is unavailable for a while; a paid key avoids this.
 - A single request can occasionally trigger two alert emails.
+- Sign-in and request limits count per visitor by the first `X-Forwarded-For` address, because behind Render and Vercel the connection address changes on every request. Vercel sets that header for traffic through the web app; a caller that goes straight to the Render URL could forge it to dodge the per-address limit, but account lockout (5 wrong passwords) still applies. Closing the Render URL to everything but Vercel would remove that gap.
 - Fake data only; not certified. No BAAs are signed with any vendor.
 - Patient text messages (Twilio SMS) are built and tested, but the free Twilio trial rejects custom message bodies (error 572006), so no live text has been delivered. A paid Twilio account is needed. India has no two-way SMS, so STOP is tested with a signed simulated webhook (`scripts/simulate-stop.ps1`).
 - WhatsApp is sandbox only: the join expires after 3 days, and free-form text works only within 24 hours of the patient's last message.
