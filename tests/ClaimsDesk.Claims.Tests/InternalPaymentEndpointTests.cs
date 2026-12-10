@@ -60,7 +60,16 @@ public sealed class ClaimsFactory : WebApplicationFactory<Program>
     }
 }
 
-public class InternalPaymentEndpointTests(ClaimsFactory f) : IClassFixture<ClaimsFactory>
+// One shared host for every endpoint test class: two hosts starting at once would both run the
+// migrations and the seed on a fresh database and collide (seen in CI).
+[CollectionDefinition(ClaimsApiCollection.Name)]
+public sealed class ClaimsApiCollection : ICollectionFixture<ClaimsFactory>
+{
+    public const string Name = "Claims API";
+}
+
+[Collection(ClaimsApiCollection.Name)]
+public class InternalPaymentEndpointTests(ClaimsFactory f)
 {
     private HttpClient Client(string? secret = ClaimsFactory.InternalSecret)
     {

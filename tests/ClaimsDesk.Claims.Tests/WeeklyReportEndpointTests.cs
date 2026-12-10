@@ -3,7 +3,8 @@ using System.Text;
 
 namespace ClaimsDesk.Claims.Tests;
 
-public class WeeklyReportEndpointTests(ClaimsFactory f) : IClassFixture<ClaimsFactory>
+[Collection(ClaimsApiCollection.Name)]
+public class WeeklyReportEndpointTests(ClaimsFactory f)
 {
     private HttpClient Client(string? key)
     {
