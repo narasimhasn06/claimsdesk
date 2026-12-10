@@ -80,11 +80,16 @@ if (app.Configuration.GetValue<bool>("Diagnostics:LogClientIpHeaders"))
     app.Use(async (ctx, next) =>
     {
         if (ctx.Request.Path.StartsWithSegments("/api/auth/login"))
-            app.Logger.LogInformation(
-                "Client IP check: remote={Remote} xff={Xff} original={Original} trueClient={TrueClient} cf={Cf} realIp={RealIp}",
-                ctx.Connection.RemoteIpAddress?.ToString(), ctx.Request.Headers["X-Forwarded-For"].ToString(),
-                ctx.Request.Headers["X-Original-For"].ToString(), ctx.Request.Headers["True-Client-IP"].ToString(),
-                ctx.Request.Headers["CF-Connecting-IP"].ToString(), ctx.Request.Headers["X-Real-IP"].ToString());
+            app.Logger.LogInformation("Client IP check: remote={Remote} headers={Headers}",
+                ctx.Connection.RemoteIpAddress?.ToString(),
+                string.Join(" | ", ctx.Request.Headers
+                    .Where(h => h.Key.Contains("for", StringComparison.OrdinalIgnoreCase)
+                             || h.Key.Contains("ip", StringComparison.OrdinalIgnoreCase)
+                             || h.Key.Contains("client", StringComparison.OrdinalIgnoreCase)
+                             || h.Key.StartsWith("x-vercel", StringComparison.OrdinalIgnoreCase))
+                    .Where(h => !h.Key.Contains("signature", StringComparison.OrdinalIgnoreCase)
+                             && !h.Key.Contains("token", StringComparison.OrdinalIgnoreCase))
+                    .Select(h => $"{h.Key}={h.Value}")));
         await next();
     });
 
