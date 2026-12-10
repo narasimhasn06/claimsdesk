@@ -18,18 +18,21 @@ AI claims document automation for a medical billing team. Upload an explanation-
 - Roles (Admin, Biller, Viewer), MFA for Admin and Biller, audit log of every view and change.
 - Error logging, configurable alert emails, and a "Report a problem" button that sends a masked screenshot to support.
 - Reports with date-range and payer filters, PDF (with charts) and Excel export, and a weekly report e-mailed every Monday through n8n. Every export is audited.
+- Patient messages by SMS or WhatsApp (Twilio) when a claim is paid or denied, on the channel each patient chose, outside their quiet hours, with STOP handling.
+- Patient payments through Razorpay payment links: a signed, replay-safe webhook marks the payment on the claim, with signed receipts and a reconciliation report of billed against collected.
+- An AI assistant for staff that answers billing questions from read-only claim lookups, cites the claim ids it used, and refuses anything off-topic.
 
-## Measured results (2026-12-06)
-Extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 100.0% routing accuracy (15/15), median 1.8 s per document. On the live site, median 5.9 s from upload to saved claim; an error alert is sent about 18.5 s after the error is logged. Details: [docs/measured-results.md](docs/measured-results.md) and the per-document table in [tests/eval/results.md](tests/eval/results.md).
+## Measured results
+Phase 1 (2026-12-06): extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 100.0% routing accuracy (15/15), median 1.8 s per document. On the live site, median 5.9 s from upload to saved claim; an error alert is sent about 18.5 s after the error is logged. Phase 2 (2026-12-10): assistant evaluation 15/15, 248 .NET tests and 5 end-to-end tests in CI on every push, and the Claims service tested on three databases. Details: [docs/measured-results.md](docs/measured-results.md) and the per-document table in [tests/eval/results.md](tests/eval/results.md).
 
 ## Architecture
 ![ClaimsDesk architecture](docs/architecture.svg)
 
-React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of three services: Claims, Documents and AI, Notifications, Payments; EF Core on Postgres (the Claims service also runs on SQL Server and MySQL, each tested in CI; see [database portability](docs/database-portability.md)); Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
+React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of four services: Claims, Documents and AI, Notifications, Payments; EF Core on Postgres (the Claims service also runs on SQL Server and MySQL, each tested in CI; see [database portability](docs/database-portability.md)); Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
 
 ## Deployment
 - Web: Vercel (`web/`). `web/vercel.json` rewrites `/api/*` to the API; if the API address changes, change it there first or sign-in returns 404.
-- API: one Render web service, `claimsdesk-api-us` (Docker, free plan, health check `/health`), running the gateway and three services in one container (`deploy/render/`). **Render must stay in a US region:** Google's Gemini endpoint rejected calls from a Singapore server ("User location is not supported"); Oregon works.
+- API: one Render web service, `claimsdesk-api-us` (Docker, free plan, health check `/health`), running the gateway and four services in one container (`deploy/render/`). **Render must stay in a US region:** Google's Gemini endpoint rejected calls from a Singapore server ("User location is not supported"); Oregon works.
 - Database: Neon Postgres with SSL.
 - CI: tests on every push; a push to `main` deploys the API through the `RENDER_DEPLOY_HOOK` secret only after tests pass. A cron-job.org ping to `/health` every 10 minutes keeps the free service awake.
 - Alert and support email goes through the Brevo HTTP API (the free Render plan blocks SMTP).
@@ -42,7 +45,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 
 ## Known limits
 - The free Render plan sleeps after inactivity. The keep-awake ping avoids it; if it stops, a cold start can take about a minute.
-- The free Neon database also suspends after a few minutes without queries (the keep-awake ping doesn't query it). Waking takes a few seconds, so the first request after a quiet spell is slower, and a deploy that starts while it is asleep can time out and need a second try. Adding `Timeout=60` to the connection strings gives it more time.
+- The free Neon database also suspends after a few minutes without queries (the keep-awake ping doesn't query it). Waking takes a few seconds, so the first request after a quiet spell is slower. The hosted connection strings set `Timeout=60`, so a deploy that starts while the database is asleep waits for it instead of failing.
 - Denial alerts to Telegram and Slack through n8n run locally only; `Alerts__DenialWebhookUrl` is unset in production. Error and review-queue alerts go by email.
 - Alert emails may land in Junk until the sender domain is authenticated.
 - AI extraction uses Google's Gemini through its OpenAI-compatible endpoint, which limits server regions.
@@ -64,7 +67,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 
 ## Documentation
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
-- [Security scan](docs/security/zap-2026-12.md)
+- Security scans: [Phase 1](docs/security/zap-2026-12.md) and [Phase 2](docs/security/zap-day17.md)
 - [Database portability](docs/database-portability.md): Claims on Postgres, SQL Server or MySQL, and the reporting views
 - [Evaluation results](tests/eval/results.md) and the [assistant evaluation](tests/eval/assistant-results.md)
 - [Case study](docs/case-studies/05-claimsdesk.md), a [4-minute narrated walkthrough](https://youtu.be/K-hq3Y8hV0U), and three short screen recordings: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
@@ -76,5 +79,8 @@ docker compose up -d --build
 ```
 Web dev server: `cd web`, `npm install`, `npm run dev`. Tests: `dotnet test`.
 
-## Coming next (Phase 2)
-Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10), AI assistant (Days 12 and 13), Reports v2 with PDF and Excel export and the weekly report e-mail (Day 14), the Claims service on SQL Server with reporting views for a data warehouse (Day 15), the Claims service on MySQL (Day 16). Next: hardening (Day 17).
+## Phase 2 (shipped 2026-12-11)
+SMS and WhatsApp messages with channel preferences and quiet hours, Razorpay patient payments with receipts and reconciliation, an AI assistant for staff, Reports v2 (filters, PDF and Excel export, Monday report e-mail), the Claims service on SQL Server and MySQL as well as Postgres, and hardening (end-to-end tests, dependency and secret scanning, a second ZAP scan, per-visitor sign-in limits).
+
+## Coming next (Phase 3)
+Billing depth: matching each EOB to its claim, per-line adjustment codes, a denial work queue, secondary billing (coordination of benefits), combined remittances split per claim, more payer EOB layouts for testing, and accounting export (CSV first, then QuickBooks). Also: accepting API traffic only from Vercel.
