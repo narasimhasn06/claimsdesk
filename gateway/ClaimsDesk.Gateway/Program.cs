@@ -74,25 +74,6 @@ var app = builder.Build();
 
 if (proxyHops > 0) app.UseForwardedHeaders();
 
-// Day 17: temporary check of which client address Render and Vercel pass on, so the sign-in limit can
-// count per real visitor. Off unless Diagnostics__LogClientIpHeaders=true; logs sign-in calls only.
-if (app.Configuration.GetValue<bool>("Diagnostics:LogClientIpHeaders"))
-    app.Use(async (ctx, next) =>
-    {
-        if (ctx.Request.Path.StartsWithSegments("/api/auth/login"))
-            app.Logger.LogInformation("Client IP check: remote={Remote} headers={Headers}",
-                ctx.Connection.RemoteIpAddress?.ToString(),
-                string.Join(" | ", ctx.Request.Headers
-                    .Where(h => h.Key.Contains("for", StringComparison.OrdinalIgnoreCase)
-                             || h.Key.Contains("ip", StringComparison.OrdinalIgnoreCase)
-                             || h.Key.Contains("client", StringComparison.OrdinalIgnoreCase)
-                             || h.Key.StartsWith("x-vercel", StringComparison.OrdinalIgnoreCase))
-                    .Where(h => !h.Key.Contains("signature", StringComparison.OrdinalIgnoreCase)
-                             && !h.Key.Contains("token", StringComparison.OrdinalIgnoreCase))
-                    .Select(h => $"{h.Key}={h.Value}")));
-        await next();
-    });
-
 app.UseCorrelationId();
 app.UseClaimsDeskErrors();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
