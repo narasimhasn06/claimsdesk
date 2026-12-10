@@ -1,0 +1,116 @@
+{
+  "name": "Weekly report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4d67682a-5acd-4971-9c49-d2f6bcfe4432",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://claims-api:8080/internal/reports/weekly?format=pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7c62376f-00a1-407c-845b-87bebcb3bf0b",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gAoVkMQVjonEJNK5",
+          "name": "ClaimsDesk report key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "reports@summitbilling.test",
+        "toEmail": "billing-team@summitbilling.test",
+        "subject": "=ClaimsDesk weekly report, week ending {{ $now.minus({ days: 1 }).toFormat('d LLL yyyy') }}",
+        "emailFormat": "text",
+        "text": "Last week's billed, collected and denied claims, with charts, are attached. Fake demo data",
+        "options": {
+          "appendAttribution": false,
+          "fileAttachments": "data"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "53d95fb7-f757-4325-8a3c-6139277a5a37",
+      "name": "Send an Email",
+      "webhookId": "e86d02d5-6f7e-4928-a940-a523d0688f02",
+      "credentials": {
+        "smtp": {
+          "id": "MuxFLyKbMHZfzGVC",
+          "name": "Mailpit"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8a467794-4836-4f23-b854-41110daee0dd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c47eb6abf09605c0a71451d763c736384e65bb0344b664eacef83badc1be5be"
+  },
+  "nodeGroups": [],
+  "id": "dXK8OSwwvw5ozQLl",
+  "tags": []
+}

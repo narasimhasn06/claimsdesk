@@ -17,6 +17,7 @@ AI claims document automation for a medical billing team. Upload an explanation-
 - Claims list and detail, change status with history, dashboard charts (status, denial reasons, billed vs paid, daily volume).
 - Roles (Admin, Biller, Viewer), MFA for Admin and Biller, audit log of every view and change.
 - Error logging, configurable alert emails, and a "Report a problem" button that sends a masked screenshot to support.
+- Reports with date-range and payer filters, PDF (with charts) and Excel export, and a weekly report e-mailed every Monday through n8n. Every export is audited.
 
 ## Measured results (2026-12-06)
 Extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 100.0% routing accuracy (15/15), median 1.8 s per document. On the live site, median 5.9 s from upload to saved claim; an error alert is sent about 18.5 s after the error is logged. Details: [docs/measured-results.md](docs/measured-results.md) and the per-document table in [tests/eval/results.md](tests/eval/results.md).
@@ -48,6 +49,8 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - The staff assistant (`/api/assistant`) answers read-only questions about claims through six fixed lookups, acting as the signed-in user. It can still misread a figure the lookup returned correctly, so staff should open the cited claim before acting. Every claim number in an answer must come from a lookup made for that question; anything else is withheld, and off-topic questions get a fixed refusal. Limits: 6 questions a minute and 40 a day per person, 150 a day in total. The public demo account has its own cap of 20 questions a day; because every visitor shares it, its chats are not listed and are deleted after a day.
 - Gemini 3 attaches a signature to each tool call that the OpenAI-compatible .NET client drops, so the assistant runs its own tool loop and hands lookup results back to the model as text.
 - The reconciliation report counts Razorpay test payments at face value whatever the test currency (USD or INR). A payment link that stays open after another link on the same claim is paid can still be paid, which overpays the claim; the report flags that as Check.
+- PDFs are made with QuestPDF under its Community licence (free below US$1M yearly revenue); a larger client needs a paid licence.
+- The Monday report e-mail runs in n8n on a local PC only; the hosted demo has the Download PDF and Download Excel buttons but no schedule.
 
 ## Documentation
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
@@ -63,4 +66,4 @@ docker compose up -d --build
 Web dev server: `cd web`, `npm install`, `npm run dev`. Tests: `dotnet test`.
 
 ## Coming next (Phase 2)
-Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10), AI assistant (Days 12 and 13). Next: PDF and Excel export, scheduled report emails.
+Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10), AI assistant (Days 12 and 13), Reports v2 with PDF and Excel export and the weekly report e-mail (Day 14). Next: database portability (SQL Server option) and reporting views.

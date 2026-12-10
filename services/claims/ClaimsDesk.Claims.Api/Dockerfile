@@ -10,5 +10,6 @@ RUN dotnet publish services/claims/ClaimsDesk.Claims.Api/ClaimsDesk.Claims.Api.c
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 && rm -rf /var/lib/apt/lists/*
 USER $APP_UID
 ENTRYPOINT ["dotnet", "ClaimsDesk.Claims.Api.dll"]

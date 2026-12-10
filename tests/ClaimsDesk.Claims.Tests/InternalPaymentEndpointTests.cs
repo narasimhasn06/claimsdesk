@@ -20,6 +20,7 @@ public sealed class FactIfDbAttribute : FactAttribute
 public sealed class ClaimsFactory : WebApplicationFactory<Program>
 {
     public const string InternalSecret = "test-only-internal-secret";
+    public const string ReportsKey = "test-only-reports-key";
 
     public ClaimsFactory()
     {
@@ -32,6 +33,7 @@ public sealed class ClaimsFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Encryption__Key", Convert.ToBase64String(new byte[32].Select(_ => (byte)7).ToArray()));
         Environment.SetEnvironmentVariable("Encryption__HashKey", Convert.ToBase64String(new byte[32].Select(_ => (byte)9).ToArray()));
         Environment.SetEnvironmentVariable("Internal__Secret", InternalSecret);
+        Environment.SetEnvironmentVariable("Reports__Key", ReportsKey);
     }
 
     // A Paid claim: allowed 100.00, insurer paid 80.00, so the patient owes 20.00.

@@ -33,6 +33,7 @@ services:
       Messaging__EventsUrl: http://notifications-api:8080/internal/claim-events
       Messaging__EventSecret: ${MESSAGING_EVENT_SECRET:-}
       Internal__Secret: ${PAYMENTS_INTERNAL_SECRET:?set PAYMENTS_INTERNAL_SECRET in .env}
+      Reports__Key: ${REPORTS_KEY:-}
     depends_on: { postgres: { condition: service_healthy } }
 
   documents-api:

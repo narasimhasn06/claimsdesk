@@ -19,5 +19,6 @@ RUN sed -i 's/\r$//' /app/start.sh
 ENV ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_gcServerMode=0 \
     DOTNET_GCConserveMemory=5
+RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 && rm -rf /var/lib/apt/lists/*
 USER $APP_UID
 ENTRYPOINT ["bash", "/app/start.sh"]

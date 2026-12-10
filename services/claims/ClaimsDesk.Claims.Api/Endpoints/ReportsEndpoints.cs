@@ -1,14 +1,17 @@
+using System.Security.Cryptography;
+using System.Text;
 using ClaimsDesk.Claims.Api.Data;
-using ClaimsDesk.Claims.Api.Domain;
+using ClaimsDesk.Claims.Api.Reports;
 using ClaimsDesk.Shared.Audit;
 using ClaimsDesk.Shared.Auth;
-using Microsoft.EntityFrameworkCore;
 
 namespace ClaimsDesk.Claims.Api.Endpoints;
 
 public static class ReportsEndpoints
 {
-    private const int MaxRows = 500;
+    private const int MaxRows = 500;          // what the Reports screen and the PDF draw from
+    private const int MaxExportRows = 5000;   // what the Excel file can hold
+    private const string XlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     public static void MapReportsEndpoints(this WebApplication app)
     {
@@ -16,93 +19,98 @@ public static class ReportsEndpoints
         g.MapGet("/reconciliation", ReconciliationReport).RequireAuthorization(Policies.Read);
         g.MapGet("/collections", CollectionsReport).RequireAuthorization(Policies.Read);
         g.MapGet("/denials", DenialsReport).RequireAuthorization(Policies.Read);
+        g.MapGet("/export", Export).RequireAuthorization(Policies.Read);
+
+        // For the weekly n8n flow. The gateway has no route to /internal; the key is the guard.
+        app.MapGet("/internal/reports/weekly", Weekly).AllowAnonymous();
     }
 
-    private static async Task<IResult> ReconciliationReport(ClaimsDb db, IAuditLog audit)
+    private static IResult Bad(string message) => Results.Problem(message, statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<IResult> ReconciliationReport(ClaimsDb db, IAuditLog audit,
+        DateOnly? from, DateOnly? to, int? payerId)
     {
-        var claims = await db.Claims.AsNoTracking()
-            .Select(c => new { Claim = c, Payer = c.Payer!.Name })
-            .ToListAsync();
-        var all = claims.Select(x => ReconciliationRules.Row(x.Claim, x.Payer)).ToList();
+        if (from is not null && to is not null && ReportFilter.Check(from.Value, to.Value) is { } problem) return Bad(problem);
 
-        // Problems first, then who still owes, then the rest, newest claim first.
-        var rows = all
-            .OrderBy(r => r.State == ReconciliationRules.Check ? 0 : r.State == ReconciliationRules.PatientOwes ? 1 : 2)
-            .ThenByDescending(r => r.OpenBalance)
-            .ThenByDescending(r => r.ClaimNumber)
-            .Take(MaxRows)
-            .ToList();
-
-        await audit.WriteAsync("View", "Report", "reconciliation", $"{all.Count} claims");
-        return Results.Ok(new { Totals = ReconciliationRules.Totals(all), Rows = rows, Truncated = all.Count > MaxRows });
+        var r = await ReportQueries.ReconciliationAsync(db, from, to, payerId, MaxRows);
+        await audit.WriteAsync("View", "Report", "reconciliation", $"{r.ClaimCount} claims");
+        return Results.Ok(new { r.Totals, r.Rows, Truncated = r.ClaimCount > MaxRows });
     }
 
-    private static async Task<IResult> CollectionsReport(ClaimsDb db, int? days)
+    private static async Task<IResult> CollectionsReport(ClaimsDb db, int? days, DateOnly? from, DateOnly? to, int? payerId)
     {
-        var n = Math.Clamp(days ?? 30, 7, 90);
-        var since = DateTime.UtcNow.Date.AddDays(-(n - 1));     // n days including today
-
-        // Insurer money: the claim's PaidAmount, dated by its last move into Paid or Partly paid.
-        var paid = await db.Claims.AsNoTracking()
-            .Where(c => (c.Status == ClaimStatus.Paid || c.Status == ClaimStatus.PartiallyPaid) && c.PaidAmount > 0m)
-            .Select(c => new { c.Id, Payer = c.Payer!.Name, Amount = c.PaidAmount ?? 0m, c.UpdatedAt })
-            .ToListAsync();
-        var ids = paid.Select(c => c.Id).ToList();
-        var paidOn = (await db.StatusHistory.AsNoTracking()
-                .Where(h => ids.Contains(h.ClaimId) && (h.ToStatus == ClaimStatus.Paid || h.ToStatus == ClaimStatus.PartiallyPaid))
-                .GroupBy(h => h.ClaimId)
-                .Select(g => new { ClaimId = g.Key, On = g.Max(h => h.ChangedAt) })
-                .ToListAsync())
-            .ToDictionary(x => x.ClaimId, x => x.On);
-
-        // Patient money: what the Payments service applied to the claim.
-        var patient = await db.PatientPayments.AsNoTracking()
-            .Where(p => p.PaidAt >= since)
-            .Join(db.Claims, p => p.ClaimId, c => c.Id, (p, c) => new { p.PaidAt, p.Amount, Payer = c.Payer!.Name })
-            .ToListAsync();
-
-        var items = paid
-            .Select(c => new Collected(paidOn.GetValueOrDefault(c.Id, c.UpdatedAt), c.Amount, c.Payer, false))
-            .Concat(patient.Select(p => new Collected(p.PaidAt, p.Amount, p.Payer, true)));
-        var (perDay, byPayer) = CollectionsRules.Build(items, since, n);
-
-        return Results.Ok(new
+        DateTime since;
+        int n;
+        if (from is not null || to is not null)
         {
-            Days = n,
-            TotalInsurer = perDay.Sum(d => d.Insurer),
-            TotalPatient = perDay.Sum(d => d.Patient),
-            PerDay = perDay,
-            ByPayer = byPayer
-        });
+            if (from is null || to is null) return Bad("Give both 'from' and 'to', or neither.");
+            if (ReportFilter.Check(from.Value, to.Value) is { } problem) return Bad(problem);
+            since = new ReportFilter(from.Value, to.Value, payerId).FromUtc;
+            n = to.Value.DayNumber - from.Value.DayNumber + 1;
+        }
+        else
+        {
+            n = Math.Clamp(days ?? 30, 7, 90);
+            since = DateTime.UtcNow.Date.AddDays(-(n - 1));          // n days including today
+        }
+        return Results.Ok(await ReportQueries.CollectionsAsync(db, since, n, payerId));
     }
 
-    private static async Task<IResult> DenialsReport(ClaimsDb db, IAuditLog audit, DateOnly? from, DateOnly? to)
+    private static async Task<IResult> DenialsReport(ClaimsDb db, IAuditLog audit, DateOnly? from, DateOnly? to, int? payerId)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var start = from ?? new DateOnly(today.Year, today.Month, 1);     // default: this month so far
         var end = to ?? today;
-        if (end < start)
-            return Results.Problem("'to' can't be before 'from'.", statusCode: StatusCodes.Status400BadRequest);
-        if (end.DayNumber - start.DayNumber > 366)
-            return Results.Problem("The date range can't be longer than one year.", statusCode: StatusCodes.Status400BadRequest);
+        if (ReportFilter.Check(start, end) is { } problem) return Bad(problem);
 
-        var denied = await db.Claims.AsNoTracking()
-            .Where(c => c.Status == ClaimStatus.Denied && c.DenialReason != null)
-            .Select(c => new { c.Id, c.ClaimNumber, Reason = c.DenialReason!, c.UpdatedAt })
-            .ToListAsync();
-        var ids = denied.Select(c => c.Id).ToList();
-        var deniedOn = (await db.StatusHistory.AsNoTracking()
-                .Where(h => ids.Contains(h.ClaimId) && h.ToStatus == ClaimStatus.Denied)
-                .GroupBy(h => h.ClaimId)
-                .Select(g => new { ClaimId = g.Key, On = g.Max(h => h.ChangedAt) })
-                .ToListAsync())
-            .ToDictionary(x => x.ClaimId, x => x.On);
+        var d = await ReportQueries.DenialsAsync(db, start, end, payerId);
+        await audit.WriteAsync("View", "Report", "denials", $"{start:yyyy-MM-dd} to {end:yyyy-MM-dd}, {d.Total} claims");
+        return Results.Ok(d);
+    }
 
-        var (total, groups) = DenialRules.Build(
-            denied.Select(c => new DeniedClaim(c.Id, c.ClaimNumber, c.Reason, deniedOn.GetValueOrDefault(c.Id, c.UpdatedAt))),
-            start, end);
+    // The same data as the screen, as a file. Default range: the last 30 days.
+    private static async Task<IResult> Export(ClaimsDb db, IAuditLog audit, string? format,
+        DateOnly? from, DateOnly? to, int? payerId)
+    {
+        var kind = (format ?? "pdf").ToLowerInvariant();
+        if (kind is not ("pdf" or "xlsx")) return Bad("Format must be 'pdf' or 'xlsx'.");
 
-        await audit.WriteAsync("View", "Report", "denials", $"{start:yyyy-MM-dd} to {end:yyyy-MM-dd}, {total} claims");
-        return Results.Ok(new { From = start, To = end, Total = total, Reasons = groups });
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var start = from ?? today.AddDays(-29);
+        var end = to ?? today;
+        if (ReportFilter.Check(start, end) is { } problem) return Bad(problem);
+
+        var data = await ReportQueries.LoadAsync(db, new ReportFilter(start, end, payerId),
+            kind == "xlsx" ? MaxExportRows : MaxRows, DateTime.UtcNow);
+        await audit.WriteAsync("Export", "Report", kind,
+            $"{start:yyyy-MM-dd} to {end:yyyy-MM-dd}, {data.Reconciliation.ClaimCount} claims");
+        return ToFile(kind, data);
+    }
+
+    // The seven days before today, for the Monday e-mail. n8n calls this inside the Docker network.
+    private static async Task<IResult> Weekly(HttpRequest req, IConfiguration cfg, ClaimsDb db, IAuditLog audit, string? format)
+    {
+        var key = cfg["Reports:Key"] ?? "";
+        var given = req.Headers["X-Report-Key"].ToString();
+        var allowed = key.Length > 0 &&
+                      CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(given));
+        if (!allowed) return Results.Unauthorized();
+
+        var kind = (format ?? "pdf").ToLowerInvariant();
+        if (kind is not ("pdf" or "xlsx")) return Bad("Format must be 'pdf' or 'xlsx'.");
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var filter = new ReportFilter(today.AddDays(-7), today.AddDays(-1), null);
+        var data = await ReportQueries.LoadAsync(db, filter, kind == "xlsx" ? MaxExportRows : MaxRows, DateTime.UtcNow);
+        await audit.WriteAsync("Export", "Report", kind, $"weekly, {filter.From:yyyy-MM-dd} to {filter.To:yyyy-MM-dd}");
+        return ToFile(kind, data);
+    }
+
+    private static IResult ToFile(string kind, ReportData data)
+    {
+        var name = $"claimsdesk-report-{data.Filter.From:yyyy-MM-dd}-to-{data.Filter.To:yyyy-MM-dd}.{kind}";
+        return kind == "pdf"
+            ? Results.File(PdfReport.Build(data), "application/pdf", name)
+            : Results.File(ExcelReport.Build(data), XlsxType, name);
     }
 }

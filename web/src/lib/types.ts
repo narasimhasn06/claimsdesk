@@ -109,3 +109,6 @@ export type AskResponse = {
 export type ConversationRow = { id: string; title: string; updatedAt: string }
 export type Conversation = { id: string; title: string; messages: AssistantMessage[] }
 export type AssistantUsage = { usedToday: number; limitToday: number; historyKept: boolean }
+
+export type DenialGroup = { code: string; reason: string; count: number; claims: { id: number; claimNumber: string }[] }
+export type DenialReport = { from: string; to: string; total: number; reasons: DenialGroup[] }
