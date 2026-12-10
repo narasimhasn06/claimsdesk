@@ -27,7 +27,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/devtools": "^0.8.3",
     "@vitejs/devtools-rolldown": "^0.8.3",
-    "@vitejs/devtools-vite": "^0.8.3",
+    "@vitejs/devtools-vite": "^0.9.1",
     "@vitejs/plugin-react": "^6.3.0",
     "otpauth": "^9.6.0",
     "oxlint": "^1.94.0",
