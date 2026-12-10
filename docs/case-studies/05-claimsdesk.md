@@ -124,7 +124,7 @@ Stated plainly, because a demo that hides its limits is not a demo you can trust
 
 ## Phase 3 (after that)
 
-Billing depth: matching each EOB to its claim, per-line adjustment codes, a denial work queue, secondary billing, combined remittances, a multi-payer test set, accounting export (CSV first, then QuickBooks), and accepting API traffic only from Vercel.
+Billing depth: matching each EOB to its claim, per-line adjustment codes, a denial work queue, secondary billing, combined remittances, a multi-payer test set, accounting export (CSV first, then QuickBooks), moving a claim to Paid automatically when the patient balance reaches zero, and accepting API traffic only from Vercel.
 
 **Links:** live demo https://claimsdesk-iota.vercel.app, source https://github.com/narasimhasn06/claimsdesk.
 
