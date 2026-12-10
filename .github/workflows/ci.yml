@@ -166,5 +166,5 @@ jobs:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK" ]; then echo "RENDER_DEPLOY_HOOK is not set; skipping the deploy."; exit 0; fi
-          curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
+          curl -fsS --retry 3 --retry-all-errors --retry-delay 10 -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
           echo "Render deploy started."
