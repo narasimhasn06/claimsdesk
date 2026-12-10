@@ -32,6 +32,29 @@ jobs:
       - run: dotnet build ClaimsDesk.slnx -c Release --no-restore
       - run: dotnet test ClaimsDesk.slnx -c Release --no-build
 
+  api-sqlserver:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: CiOnly-Passw0rd-2026
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P CiOnly-Passw0rd-2026 -C -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12 --health-start-period 30s
+    env:
+      TEST_DB_PROVIDER: SqlServer
+      TEST_DB: Server=127.0.0.1,1433;Database=claimsdesk_test;User ID=sa;Password=CiOnly-Passw0rd-2026;TrustServerCertificate=True
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/ClaimsDesk.Claims.Tests/ClaimsDesk.Claims.Tests.csproj -c Release
+
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -49,7 +72,7 @@ jobs:
       - run: npm run build
 
   deploy:
-    needs: [api, web]
+    needs: [api, api-sqlserver, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

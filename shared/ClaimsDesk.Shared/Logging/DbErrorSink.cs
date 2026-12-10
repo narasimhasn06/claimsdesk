@@ -25,7 +25,8 @@ public sealed class DbErrorSink<TDb> : ILogEventSink where TDb : DbContext
     {
         if (e.Level < LogEventLevel.Error) return;
         var source = Text(e, "SourceContext");
-        if (source is not null && (source.StartsWith("Microsoft.EntityFrameworkCore") || source.StartsWith("Npgsql"))) return;
+        if (source is not null && (source.StartsWith("Microsoft.EntityFrameworkCore") || source.StartsWith("Npgsql")
+                                   || source.StartsWith("Microsoft.Data.SqlClient"))) return;
 
         _queue.Writer.TryWrite(new ErrorLogEntry
         {

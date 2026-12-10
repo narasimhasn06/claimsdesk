@@ -17,10 +17,19 @@ builder.AddClaimsDeskLogging<ClaimsDb>("claims");
 builder.Services.AddHttpClient<DenialNotifier>();
 builder.Services.AddHttpClient<ClaimEventNotifier>();
 builder.Services.AddSingleton<FieldCipher>();
-builder.Services.AddDbContext<ClaimsDb>(o => o
-    .UseNpgsql(builder.Configuration.GetConnectionString("Claims"),
-        npg => npg.MigrationsHistoryTable("__EFMigrationsHistory", "claims"))
-    .UseAsyncSeeding((ctx, _, ct) => ClaimsSeed.RunAsync((ClaimsDb)ctx, ct)));
+// Postgres (the default, and production) or SQL Server. Same model, same seed, each with its own migrations.
+var claimsDb = builder.Configuration.GetConnectionString("Claims");
+var provider = builder.Configuration["Database:Provider"] ?? "Postgres";
+if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddDbContext<ClaimsDb, SqlServerClaimsDb>(o => o
+        .UseSqlServer(claimsDb, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "claims"))
+        .UseAsyncSeeding((ctx, _, ct) => ClaimsSeed.RunAsync((ClaimsDb)ctx, ct)));
+else if (provider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddDbContext<ClaimsDb>(o => o
+        .UseNpgsql(claimsDb, npg => npg.MigrationsHistoryTable("__EFMigrationsHistory", "claims"))
+        .UseAsyncSeeding((ctx, _, ct) => ClaimsSeed.RunAsync((ClaimsDb)ctx, ct)));
+else
+    throw new InvalidOperationException($"Database:Provider must be 'Postgres' or 'SqlServer', not '{provider}'.");
 builder.Services.AddClaimsDeskJwt(builder.Configuration);
 builder.Services.AddClaimsDeskErrors();
 builder.Services.AddClaimsDeskAudit<ClaimsDb>();

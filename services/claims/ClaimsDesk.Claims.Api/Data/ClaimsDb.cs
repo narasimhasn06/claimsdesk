@@ -3,13 +3,22 @@ using ClaimsDesk.Claims.Api.Domain;
 using ClaimsDesk.Shared.Data;
 using ClaimsDesk.Shared.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClaimsDesk.Claims.Api.Data;
 
-public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cipher) : DbContext(options)
+public class ClaimsDb : DbContext
 {
-    public FieldCipher Cipher => cipher;
+    public ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cipher) : this((DbContextOptions)options, cipher) { }
+
+    /// <summary>For provider-specific subclasses such as <see cref="SqlServerClaimsDb"/>.</summary>
+    protected ClaimsDb(DbContextOptions options, FieldCipher cipher) : base(options) => Cipher = cipher;
+
+    public FieldCipher Cipher { get; }
+
+    /// <summary>Postgres: the uint Version maps to the built-in xmin column. Other databases override this.</summary>
+    protected virtual void ConfigureRowVersion(EntityTypeBuilder<InsuranceClaim> e) => e.Property(c => c.Version).IsRowVersion();
     public DbSet<Payer> Payers => Set<Payer>();
     public DbSet<Patient> Patients => Set<Patient>();
     public DbSet<InsuranceClaim> Claims => Set<InsuranceClaim>();
@@ -21,10 +30,10 @@ public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cip
         b.HasDefaultSchema("claims");
         b.AddOpsTables();
 
-        var encrypted = new ValueConverter<string, string>(v => cipher.Encrypt(v), v => cipher.Decrypt(v));
+        var encrypted = new ValueConverter<string, string>(v => Cipher.Encrypt(v), v => Cipher.Decrypt(v));
         var encryptedDate = new ValueConverter<DateOnly, string>(
-            v => cipher.Encrypt(v.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            v => DateOnly.ParseExact(cipher.Decrypt(v), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None));
+            v => Cipher.Encrypt(v.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            v => DateOnly.ParseExact(Cipher.Decrypt(v), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None));
 
         b.Entity<Payer>(e => { e.ToTable("payers"); e.HasIndex(p => p.PayerCode).IsUnique(); });
         b.Entity<Patient>(e =>
@@ -46,7 +55,7 @@ public sealed class ClaimsDb(DbContextOptions<ClaimsDb> options, FieldCipher cip
             e.Property(c => c.BilledAmount).HasPrecision(12, 2);
             e.Property(c => c.AllowedAmount).HasPrecision(12, 2);
             e.Property(c => c.PaidAmount).HasPrecision(12, 2);
-            e.Property(c => c.Version).IsRowVersion();
+            ConfigureRowVersion(e);
             e.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.ClaimId);
             e.HasMany(c => c.History).WithOne().HasForeignKey(h => h.ClaimId);
             e.HasIndex(c => c.SourceDocumentId).IsUnique();

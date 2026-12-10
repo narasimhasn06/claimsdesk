@@ -1,0 +1,29 @@
+# Run the Claims service on SQL Server instead of Postgres (local only):
+#   docker compose -f compose.yaml -f compose.sqlserver.yaml up -d --build claims-api
+# Back to Postgres:
+#   docker compose up -d --force-recreate claims-api
+# SQL Server Developer edition: free for development and testing, not for production.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQLSERVER_SA_PASSWORD:?set SQLSERVER_SA_PASSWORD in .env}
+    ports: ["127.0.0.1:1433:1433"]
+    volumes: [mssqldata:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      retries: 12
+      start_period: 30s
+
+  claims-api:
+    environment:
+      Database__Provider: SqlServer
+      ConnectionStrings__Claims: Server=sqlserver,1433;Database=claimsdesk;User ID=sa;Password=${SQLSERVER_SA_PASSWORD};TrustServerCertificate=True
+    depends_on:
+      sqlserver: { condition: service_healthy }
+
+volumes:
+  mssqldata: {}

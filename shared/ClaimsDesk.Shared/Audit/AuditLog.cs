@@ -41,7 +41,11 @@ public sealed class AuditLog<TDb>(TDb db, IHttpContextAccessor http, TimeProvide
 
         // Call this AFTER your own SaveChanges: it saves anything still pending on the same DbContext.
         await using var tx = await db.Database.BeginTransactionAsync();
-        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockKey})");
+        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer")
+            await db.Database.ExecuteSqlRawAsync(
+                "EXEC sp_getapplock @Resource = N'claimsdesk-audit', @LockMode = N'Exclusive', @LockOwner = N'Transaction'");
+        else
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockKey})");
         entry.PrevHash = await db.Set<AuditEntry>().OrderByDescending(a => a.Id)
             .Select(a => a.Hash).FirstOrDefaultAsync() ?? "GENESIS";
         entry.Hash = AuditChain.ComputeHash(entry);

@@ -5,6 +5,7 @@ using System.Text.Json;
 using ClaimsDesk.Claims.Api.Data;
 using ClaimsDesk.Claims.Api.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit;
@@ -22,13 +23,28 @@ public sealed class ClaimsFactory : WebApplicationFactory<Program>
     public const string InternalSecret = "test-only-internal-secret";
     public const string ReportsKey = "test-only-reports-key";
 
+    /// <summary>TEST_DB_PROVIDER=SqlServer runs the database tests on SQL Server; anything else means Postgres.</summary>
+    public static bool IsSqlServer =>
+        string.Equals(Environment.GetEnvironmentVariable("TEST_DB_PROVIDER"), "SqlServer", StringComparison.OrdinalIgnoreCase);
+
     public ClaimsFactory()
     {
         var cs = Environment.GetEnvironmentVariable("TEST_DB");
         if (cs is null) return;                                  // the tests skip themselves
-        var b = new NpgsqlConnectionStringBuilder(cs);
-        b.Database += "_claims";                                 // its own database
-        Environment.SetEnvironmentVariable("ConnectionStrings__Claims", b.ConnectionString);
+        if (IsSqlServer)
+        {
+            var s = new SqlConnectionStringBuilder(cs);
+            s.InitialCatalog += "_claims";                       // its own database
+            Environment.SetEnvironmentVariable("ConnectionStrings__Claims", s.ConnectionString);
+            Environment.SetEnvironmentVariable("Database__Provider", "SqlServer");
+        }
+        else
+        {
+            var b = new NpgsqlConnectionStringBuilder(cs);
+            b.Database += "_claims";                             // its own database
+            Environment.SetEnvironmentVariable("ConnectionStrings__Claims", b.ConnectionString);
+            Environment.SetEnvironmentVariable("Database__Provider", "Postgres");
+        }
         Environment.SetEnvironmentVariable("Jwt__SigningKey", "test-only-signing-key-at-least-32-bytes-long!");
         Environment.SetEnvironmentVariable("Encryption__Key", Convert.ToBase64String(new byte[32].Select(_ => (byte)7).ToArray()));
         Environment.SetEnvironmentVariable("Encryption__HashKey", Convert.ToBase64String(new byte[32].Select(_ => (byte)9).ToArray()));
