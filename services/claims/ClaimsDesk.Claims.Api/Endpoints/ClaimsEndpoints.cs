@@ -5,6 +5,7 @@ using ClaimsDesk.Claims.Api.Domain;
 using ClaimsDesk.Claims.Api.Notifications;
 using ClaimsDesk.Shared.Audit;
 using ClaimsDesk.Shared.Auth;
+using ClaimsDesk.Shared.Text;
 using ClaimsDesk.Shared.Validation;
 using Microsoft.EntityFrameworkCore;
 
@@ -131,7 +132,7 @@ public static class ClaimsEndpoints
         var claim = await db.Claims.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (claim is null) return Results.NotFound();
         if (!ClaimRules.CanMove(claim.Status, req.Status))
-            return Results.Problem($"A claim can't move from {claim.Status} to {req.Status}.", statusCode: StatusCodes.Status409Conflict);
+            return Results.Problem($"A claim can't move from {StatusText.Label(claim.Status)} to {StatusText.Label(req.Status)}.", statusCode: StatusCodes.Status409Conflict);
         if (req.AllowedAmount > claim.BilledAmount)
             return Results.Problem("Allowed can't be more than billed.", statusCode: StatusCodes.Status400BadRequest);
 

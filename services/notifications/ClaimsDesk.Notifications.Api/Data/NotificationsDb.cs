@@ -118,6 +118,8 @@ public sealed class NotificationsDb(DbContextOptions<NotificationsDb> options, F
         });
 
         var encrypted = new ValueConverter<string, string>(v => cipher.Encrypt(v), v => cipher.Decrypt(v));
+        // Body can be null. EF Core never passes null into a converter, so the ! only quiets the compiler (CS8620).
+        var encryptedOrNull = new ValueConverter<string?, string?>(v => cipher.Encrypt(v!), v => cipher.Decrypt(v!));
 
         b.Entity<PatientContact>(e =>
         {
@@ -141,7 +143,7 @@ public sealed class NotificationsDb(DbContextOptions<NotificationsDb> options, F
             e.Property(x => x.ErrorCode).HasMaxLength(40);
             e.HasIndex(x => new { x.EventKey, x.Channel }).IsUnique();   // a retry cannot send twice
             e.HasIndex(x => x.ProviderId);
-            e.Property(x => x.Body).HasConversion(encrypted);          // same converter the phone number uses
+            e.Property(x => x.Body).HasConversion(encryptedOrNull);    // encrypted like the phone number
             e.HasIndex(x => new { x.Status, x.SendAfter });            // the worker looks for due messages
         });
     }

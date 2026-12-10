@@ -34,12 +34,19 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - CI: tests on every push; a push to `main` deploys the API through the `RENDER_DEPLOY_HOOK` secret only after tests pass. A cron-job.org ping to `/health` every 10 minutes keeps the free service awake.
 - Alert and support email goes through the Brevo HTTP API (the free Render plan blocks SMTP).
 
+## Tests and security checks
+- Unit and integration tests (xUnit) run on Postgres; the Claims service's tests also run on SQL Server 2022 and MySQL 8.4.
+- End-to-end tests (Playwright, `web/e2e`) start the whole app in Docker on a fresh database and sign in as Admin, Biller and Viewer, two-step sign-in included. They cover a status change, upload checks, report export, alert recipients and read-only access.
+- Every push also fails on a known-vulnerable NuGet package (`Directory.Build.props`), a high-severity npm advisory (`npm audit`) or a secret anywhere in the git history (gitleaks). Dependabot opens weekly update pull requests, and GitHub push protection blocks known key formats.
+- OWASP ZAP baseline scans of the live site: `docs/security/`.
+
 ## Known limits
 - The free Render plan sleeps after inactivity. The keep-awake ping avoids it; if it stops, a cold start can take about a minute.
 - Denial alerts to Telegram and Slack through n8n run locally only; `Alerts__DenialWebhookUrl` is unset in production. Error and review-queue alerts go by email.
 - Alert emails may land in Junk until the sender domain is authenticated.
 - AI extraction uses Google's Gemini through its OpenAI-compatible endpoint, which limits server regions.
-- A single request can occasionally trigger two alert emails, and the `X-Correlation-Id` header appears twice.
+- The demo uses Gemini's free tier, which Google drops first when it is busy (HTTP 503). Extraction and the assistant then say the AI is unavailable for a while; a paid key avoids this.
+- A single request can occasionally trigger two alert emails.
 - Fake data only; not certified. No BAAs are signed with any vendor.
 - Patient text messages (Twilio SMS) are built and tested, but the free Twilio trial rejects custom message bodies (error 572006), so no live text has been delivered. A paid Twilio account is needed. India has no two-way SMS, so STOP is tested with a signed simulated webhook (`scripts/simulate-stop.ps1`).
 - WhatsApp is sandbox only: the join expires after 3 days, and free-form text works only within 24 hours of the patient's last message.

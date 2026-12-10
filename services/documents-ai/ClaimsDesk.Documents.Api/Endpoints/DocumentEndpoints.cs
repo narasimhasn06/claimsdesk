@@ -6,6 +6,7 @@ using ClaimsDesk.Documents.Api.Extraction;
 using ClaimsDesk.Documents.Api.Storage;
 using ClaimsDesk.Shared.Audit;
 using ClaimsDesk.Shared.Auth;
+using ClaimsDesk.Shared.Text;
 using Microsoft.EntityFrameworkCore;
 using ClaimsDesk.Documents.Api.Intake;
 
@@ -77,7 +78,7 @@ public static class DocumentEndpoints
         var d = await db.Documents.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (d is null) return Results.NotFound();
         if (d.Status != DocumentStatus.NeedsReview)
-            return Results.Problem($"Only documents waiting for review can be approved; this one is {d.Status}.", statusCode: StatusCodes.Status409Conflict);
+            return Results.Problem($"Only documents waiting for review can be approved; this one is {StatusText.Label(d.Status)}.", statusCode: StatusCodes.Status409Conflict);
 
         var reasons = await processor.ApproveAsync(d, corrected, user.FindFirstValue("email") ?? "unknown", ct);
         if (reasons.Count > 0) return Results.ValidationProblem(new Dictionary<string, string[]> { ["claim"] = [.. reasons] });

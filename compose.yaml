@@ -101,6 +101,8 @@ services:
       <<: *api-env
       ConnectionStrings__Identity: Host=postgres;Database=claimsdesk;Username=claimsdesk;Password=${POSTGRES_PASSWORD};SSL Mode=Disable
       Seed__DefaultPassword: ${SEED_DEFAULT_PASSWORD:?set SEED_DEFAULT_PASSWORD in .env}
+      RateLimits__LoginPerMinute: ${LOGIN_LIMIT_PER_MINUTE:-5}
+      RateLimits__RequestsPerMinute: ${REQUEST_LIMIT_PER_MINUTE:-120}
       ReverseProxy__Clusters__claims__Destinations__d1__Address: http://claims-api:8080/
       ReverseProxy__Clusters__documents__Destinations__d1__Address: http://documents-api:8080/
       ReverseProxy__Clusters__notifications__Destinations__d1__Address: http://notifications-api:8080/

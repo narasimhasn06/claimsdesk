@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
+using ClaimsDesk.Shared.Text;
 using Microsoft.Extensions.AI;
 
 namespace ClaimsDesk.Documents.Api.Assistant;
@@ -89,7 +90,7 @@ public sealed class AssistantTools(IClaimsReader claims, ToolTrace trace)
             rows.Add(new
             {
                 claimNumber = number,
-                status = Str(c, "status"),
+                status = StatusText.Label(Str(c, "status")),
                 dateOfService = Str(c, "dateOfService"),
                 billed = Dec(c, "billedAmount"),
                 paid = DecOrNull(c, "paidAmount"),
@@ -123,7 +124,7 @@ public sealed class AssistantTools(IClaimsReader claims, ToolTrace trace)
         return new
         {
             claimNumber = number,
-            status = Str(c, "status"),
+            status = StatusText.Label(Str(c, "status")),
             dateOfService = Str(c, "dateOfService"),
             payer = Str(c, "payer"),
             billed = Dec(c, "billedAmount"),
@@ -136,7 +137,7 @@ public sealed class AssistantTools(IClaimsReader claims, ToolTrace trace)
                 .Select(l => new { code = Str(l, "cptCode"), units = Int(l, "units"), chargePerUnit = Dec(l, "chargeAmount") })
                 .ToList(),
             history = Items(c, "history")
-                .Select(h => new { status = Str(h, "toStatus"), on = Str(h, "changedAt") })
+                .Select(h => new { status = StatusText.Label(Str(h, "toStatus")), on = Str(h, "changedAt") })
                 .ToList()
         };
     }
@@ -152,7 +153,7 @@ public sealed class AssistantTools(IClaimsReader claims, ToolTrace trace)
             totalClaims = Int(b, "total"),
             totalBilled = Dec(b, "billed"),
             totalPaidByInsurers = Dec(b, "paid"),
-            byStatus = Items(b, "byStatus").Select(s => new { status = Str(s, "status"), count = Int(s, "count") }).ToList(),
+            byStatus = Items(b, "byStatus").Select(s => new { status = StatusText.Label(Str(s, "status")), count = Int(s, "count") }).ToList(),
             byPayer = Items(b, "byPayer")
                 .Select(p => new { payer = Str(p, "payer"), billed = Dec(p, "billed"), paid = Dec(p, "paid") }).ToList(),
             topDenialReasonsAllTime = Items(b, "denialReasons")
@@ -210,7 +211,7 @@ public sealed class AssistantTools(IClaimsReader claims, ToolTrace trace)
             {
                 claimNumber = number,
                 payer = Str(x, "payer"),
-                status = Str(x, "status"),
+                status = StatusText.Label(Str(x, "status")),
                 state = Str(x, "state"),
                 billed = Dec(x, "billed"),
                 openBalance = Dec(x, "openBalance"),
@@ -277,7 +278,8 @@ public sealed class AssistantTools(IClaimsReader claims, ToolTrace trace)
 
     private static string? StatusFrom(string value)
     {
-        var letters = new string(value.Where(char.IsLetter).ToArray());      // "Partially paid" and "partially_paid" work too
+        var letters = new string(value.Where(char.IsLetter).ToArray());      // "In review", "partially_paid" work too
+        if (letters.Equals("PartlyPaid", StringComparison.OrdinalIgnoreCase)) letters = "PartiallyPaid";   // the label the tools now return
         return Statuses.FirstOrDefault(s => s.Equals(letters, StringComparison.OrdinalIgnoreCase));
     }
 
