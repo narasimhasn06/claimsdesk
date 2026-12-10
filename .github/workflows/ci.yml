@@ -55,6 +55,27 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet test tests/ClaimsDesk.Claims.Tests/ClaimsDesk.Claims.Tests.csproj -c Release
 
+  api-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: CiOnly-Passw0rd-2026
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pCiOnly-Passw0rd-2026 --silent"
+          --health-interval 10s --health-timeout 5s --health-retries 12 --health-start-period 30s
+    env:
+      TEST_DB_PROVIDER: MySql
+      TEST_DB: Server=127.0.0.1;Port=3306;Database=claimsdesk_test;User ID=root;Password=CiOnly-Passw0rd-2026;SslMode=Required
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/ClaimsDesk.Claims.Tests/ClaimsDesk.Claims.Tests.csproj -c Release
+
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -72,7 +93,7 @@ jobs:
       - run: npm run build
 
   deploy:
-    needs: [api, api-sqlserver, web]
+    needs: [api, api-sqlserver, api-mysql, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

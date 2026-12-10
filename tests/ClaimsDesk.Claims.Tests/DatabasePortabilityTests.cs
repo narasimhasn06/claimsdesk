@@ -29,17 +29,35 @@ public class MigrationsMatchTheModelTests
         Assert.False(db.Database.HasPendingModelChanges(),
             "Run: dotnet ef migrations add <Name> --context SqlServerClaimsDb --output-dir Data/SqlServerMigrations");
     }
+
+    [Fact]
+    public void MySql_migrations_are_up_to_date()
+    {
+        using var db = new MySqlClaimsDbFactory().CreateDbContext([]);
+        Assert.False(db.Database.HasPendingModelChanges(),
+            "Run: dotnet ef migrations add <Name> --context MySqlClaimsDb --output-dir Data/MySqlMigrations");
+    }
+
+    [Fact]
+    public void MySql_view_sql_has_no_schema_and_no_double_quotes()
+    {
+        var sql = ReportViewSql.ForMySql("SELECT c.\"Id\" FROM claims.claims AS c JOIN claims.payers AS p");
+        Assert.Equal("SELECT c.`Id` FROM claims AS c JOIN payers AS p", sql);
+    }
 }
 
-/// <summary>Runs on whichever database TEST_DB points at (Postgres by default, SQL Server in the second CI job).</summary>
+/// <summary>Runs on whichever database TEST_DB points at: Postgres by default, SQL Server or MySQL in the other CI jobs.</summary>
 [Collection(ClaimsApiCollection.Name)]
 public class PortableDatabaseTests(ClaimsFactory f)
 {
+    // MySQL has no schema inside a database.
+    private static string View(string name) => ClaimsFactory.IsMySql ? name : $"claims.{name}";
+
     [FactIfDb]
     public async Task The_audit_hash_chain_still_verifies()
     {
         // The weekly report writes an audit row; the chain hashes each row's time in the "O" format, so this
-        // fails on SQL Server if times come back without their UTC kind.
+        // fails on SQL Server or MySQL if times come back without their UTC kind or lose their microseconds.
         var c = f.CreateClient();
         c.DefaultRequestHeaders.Add("X-Report-Key", ClaimsFactory.ReportsKey);
         (await c.GetAsync("/internal/reports/weekly?format=xlsx")).EnsureSuccessStatusCode();
@@ -57,8 +75,11 @@ public class PortableDatabaseTests(ClaimsFactory f)
         using var scope = f.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClaimsDb>();
 
-        var inView = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM claims.rpt_claims").SingleAsync();
-        Assert.Equal(await db.Claims.CountAsync(), inView);
+        // COUNT(*) is a bigint on MySQL and an int on SQL Server, so each reads its own type.
+        long inView = ClaimsFactory.IsMySql
+            ? await db.Database.SqlQueryRaw<long>("SELECT COUNT(*) AS Value FROM rpt_claims").SingleAsync()
+            : await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM claims.rpt_claims").SingleAsync();
+        Assert.Equal(await db.Claims.LongCountAsync(), inView);
 
         var columns = await ColumnsAsync(db, "rpt_claims");
         Assert.Contains("claim_number", columns);
@@ -77,6 +98,24 @@ public class PortableDatabaseTests(ClaimsFactory f)
             Assert.NotEmpty(await ColumnsAsync(db, view));
     }
 
+    [FactIfDb]
+    public async Task Two_saves_of_the_same_claim_the_second_gets_a_conflict()
+    {
+        var id = await f.AddPaidClaimAsync();
+        using var s1 = f.Services.CreateScope();
+        using var s2 = f.Services.CreateScope();
+        var db1 = s1.ServiceProvider.GetRequiredService<ClaimsDb>();
+        var db2 = s2.ServiceProvider.GetRequiredService<ClaimsDb>();
+        var first = await db1.Claims.SingleAsync(c => c.Id == id);
+        var second = await db2.Claims.SingleAsync(c => c.Id == id);   // both loaded before either saves
+
+        first.DenialReason = "first";
+        await db1.SaveChangesAsync();
+
+        second.DenialReason = "second";
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => db2.SaveChangesAsync());
+    }
+
     private static async Task<List<string>> ColumnsAsync(ClaimsDb db, string view)
     {
         DbConnection conn = db.Database.GetDbConnection();
@@ -84,7 +123,7 @@ public class PortableDatabaseTests(ClaimsFactory f)
         try
         {
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"SELECT * FROM claims.{view} WHERE 1 = 0";
+            cmd.CommandText = $"SELECT * FROM {View(view)} WHERE 1 = 0";
             await using var reader = await cmd.ExecuteReaderAsync();
             return Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToList();
         }

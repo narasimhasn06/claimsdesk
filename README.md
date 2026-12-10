@@ -25,7 +25,7 @@ Extraction on the 15-document evaluation set: 100.0% field accuracy (180/180), 1
 ## Architecture
 ![ClaimsDesk architecture](docs/architecture.svg)
 
-React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of three services: Claims, Documents and AI, Notifications, Payments; EF Core on Postgres (the Claims service also runs on SQL Server, tested in CI; see [database portability](docs/database-portability.md)); Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
+React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in front of three services: Claims, Documents and AI, Notifications, Payments; EF Core on Postgres (the Claims service also runs on SQL Server and MySQL, each tested in CI; see [database portability](docs/database-portability.md)); Docker Compose locally; GitHub Actions for tests and deploys. Optional n8n flows for email and folder intake and denial alerts.
 
 ## Deployment
 - Web: Vercel (`web/`). `web/vercel.json` rewrites `/api/*` to the API; if the API address changes, change it there first or sign-in returns 404.
@@ -51,12 +51,12 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - The reconciliation report counts Razorpay test payments at face value whatever the test currency (USD or INR). A payment link that stays open after another link on the same claim is paid can still be paid, which overpays the claim; the report flags that as Check.
 - PDFs are made with QuestPDF under its Community licence (free below US$1M yearly revenue); a larger client needs a paid licence.
 - The Monday report e-mail runs in n8n on a local PC only; the hosted demo has the Download PDF and Download Excel buttons but no schedule.
-- Production runs on Postgres. The Claims service also runs on SQL Server, tested locally and in CI with SQL Server 2022 Developer edition, which is free for development and testing only. The other services are Postgres only.
+- Production runs on Postgres. The Claims service also runs on SQL Server (2022 Developer edition, free for development and testing only) and MySQL 8.4, both tested locally and in CI. The other services are Postgres only. On MySQL, text comparisons are case-insensitive and a failed migration is not rolled back (MySQL schema changes are not transactional).
 
 ## Documentation
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
 - [Security scan](docs/security/zap-2026-12.md)
-- [Database portability](docs/database-portability.md): Claims on Postgres or SQL Server, and the reporting views
+- [Database portability](docs/database-portability.md): Claims on Postgres, SQL Server or MySQL, and the reporting views
 - [Evaluation results](tests/eval/results.md) and the [assistant evaluation](tests/eval/assistant-results.md)
 - [Case study](docs/case-studies/05-claimsdesk.md), a [4-minute narrated walkthrough](https://youtu.be/K-hq3Y8hV0U), and three short screen recordings: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
 
@@ -68,4 +68,4 @@ docker compose up -d --build
 Web dev server: `cd web`, `npm install`, `npm run dev`. Tests: `dotnet test`.
 
 ## Coming next (Phase 2)
-Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10), AI assistant (Days 12 and 13), Reports v2 with PDF and Excel export and the weekly report e-mail (Day 14), the Claims service on SQL Server with reporting views for a data warehouse (Day 15). Next: MySQL for the Claims service (Day 16).
+Done: SMS (Day 8), WhatsApp and channel preferences (Day 9), Payments (Day 10), AI assistant (Days 12 and 13), Reports v2 with PDF and Excel export and the weekly report e-mail (Day 14), the Claims service on SQL Server with reporting views for a data warehouse (Day 15), the Claims service on MySQL (Day 16). Next: hardening (Day 17).

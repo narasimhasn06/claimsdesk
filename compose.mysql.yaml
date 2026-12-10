@@ -1,0 +1,28 @@
+# Run the Claims service on MySQL instead of Postgres (local only):
+#   docker compose -f compose.yaml -f compose.mysql.yaml up -d --build claims-api
+# Back to Postgres:
+#   docker compose up -d --force-recreate claims-api
+# MySQL is on port 3307 on this PC (3306 inside Docker), in case something else already uses 3306.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    ports: ["127.0.0.1:3307:3306"]
+    volumes: [mysqldata:/var/lib/mysql]
+    healthcheck:
+      # 127.0.0.1 forces TCP, which only answers once first-run setup has finished
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      retries: 12
+      start_period: 30s
+
+  claims-api:
+    environment:
+      Database__Provider: MySql
+      ConnectionStrings__Claims: Server=mysql;Port=3306;Database=claimsdesk;User ID=root;Password=${MYSQL_ROOT_PASSWORD};SslMode=Required
+    depends_on:
+      mysql: { condition: service_healthy }
+
+volumes:
+  mysqldata: {}

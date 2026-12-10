@@ -7,6 +7,7 @@ using ClaimsDesk.Claims.Api.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using MySql.Data.MySqlClient;
 using Npgsql;
 using Xunit;
 
@@ -27,6 +28,10 @@ public sealed class ClaimsFactory : WebApplicationFactory<Program>
     public static bool IsSqlServer =>
         string.Equals(Environment.GetEnvironmentVariable("TEST_DB_PROVIDER"), "SqlServer", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>TEST_DB_PROVIDER=MySql runs the database tests on MySQL.</summary>
+    public static bool IsMySql =>
+        string.Equals(Environment.GetEnvironmentVariable("TEST_DB_PROVIDER"), "MySql", StringComparison.OrdinalIgnoreCase);
+
     public ClaimsFactory()
     {
         var cs = Environment.GetEnvironmentVariable("TEST_DB");
@@ -37,6 +42,13 @@ public sealed class ClaimsFactory : WebApplicationFactory<Program>
             s.InitialCatalog += "_claims";                       // its own database
             Environment.SetEnvironmentVariable("ConnectionStrings__Claims", s.ConnectionString);
             Environment.SetEnvironmentVariable("Database__Provider", "SqlServer");
+        }
+        else if (IsMySql)
+        {
+            var m = new MySqlConnectionStringBuilder(cs);
+            m.Database += "_claims";                             // its own database
+            Environment.SetEnvironmentVariable("ConnectionStrings__Claims", m.ConnectionString);
+            Environment.SetEnvironmentVariable("Database__Provider", "MySql");
         }
         else
         {

@@ -17,19 +17,24 @@ builder.AddClaimsDeskLogging<ClaimsDb>("claims");
 builder.Services.AddHttpClient<DenialNotifier>();
 builder.Services.AddHttpClient<ClaimEventNotifier>();
 builder.Services.AddSingleton<FieldCipher>();
-// Postgres (the default, and production) or SQL Server. Same model, same seed, each with its own migrations.
+// Postgres (the default, and production), SQL Server or MySQL. Same model, same seed, each with its own migrations.
 var claimsDb = builder.Configuration.GetConnectionString("Claims");
 var provider = builder.Configuration["Database:Provider"] ?? "Postgres";
 if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
     builder.Services.AddDbContext<ClaimsDb, SqlServerClaimsDb>(o => o
         .UseSqlServer(claimsDb, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "claims"))
         .UseAsyncSeeding((ctx, _, ct) => ClaimsSeed.RunAsync((ClaimsDb)ctx, ct)));
+else if (provider.Equals("MySql", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddDbContext<ClaimsDb, MySqlClaimsDb>(o => o
+        .UseMySQL(claimsDb ?? throw new InvalidOperationException("ConnectionStrings:Claims is missing."),
+            my => my.MigrationsHistoryTable("__EFMigrationsHistory"))   // no schema: MySQL has none inside a database
+        .UseAsyncSeeding((ctx, _, ct) => ClaimsSeed.RunAsync((ClaimsDb)ctx, ct)));
 else if (provider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
     builder.Services.AddDbContext<ClaimsDb>(o => o
         .UseNpgsql(claimsDb, npg => npg.MigrationsHistoryTable("__EFMigrationsHistory", "claims"))
         .UseAsyncSeeding((ctx, _, ct) => ClaimsSeed.RunAsync((ClaimsDb)ctx, ct)));
 else
-    throw new InvalidOperationException($"Database:Provider must be 'Postgres' or 'SqlServer', not '{provider}'.");
+    throw new InvalidOperationException($"Database:Provider must be 'Postgres', 'SqlServer' or 'MySql', not '{provider}'.");
 builder.Services.AddClaimsDeskJwt(builder.Configuration);
 builder.Services.AddClaimsDeskErrors();
 builder.Services.AddClaimsDeskAudit<ClaimsDb>();

@@ -40,18 +40,43 @@ public sealed class AuditLog<TDb>(TDb db, IHttpContextAccessor http, TimeProvide
         };
 
         // Call this AFTER your own SaveChanges: it saves anything still pending on the same DbContext.
-        await using var tx = await db.Database.BeginTransactionAsync();
-        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer")
-            await db.Database.ExecuteSqlRawAsync(
-                "EXEC sp_getapplock @Resource = N'claimsdesk-audit', @LockMode = N'Exclusive', @LockOwner = N'Transaction'");
-        else
-            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockKey})");
-        entry.PrevHash = await db.Set<AuditEntry>().OrderByDescending(a => a.Id)
-            .Select(a => a.Hash).FirstOrDefaultAsync() ?? "GENESIS";
-        entry.Hash = AuditChain.ComputeHash(entry);
-        db.Set<AuditEntry>().Add(entry);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        var providerName = db.Database.ProviderName ?? "";
+        var isMySql = providerName.Contains("MySql", StringComparison.OrdinalIgnoreCase);
+
+        // MySQL's GET_LOCK belongs to the connection, not the transaction. Hold one connection open until
+        // RELEASE_LOCK, so the lock can't outlive the work or be released on a different connection.
+        if (isMySql) await db.Database.OpenConnectionAsync();
+        try
+        {
+            await using var tx = await db.Database.BeginTransactionAsync();
+            if (providerName == "Microsoft.EntityFrameworkCore.SqlServer")
+                await db.Database.ExecuteSqlRawAsync(
+                    "EXEC sp_getapplock @Resource = N'claimsdesk-audit', @LockMode = N'Exclusive', @LockOwner = N'Transaction'");
+            else if (isMySql)
+            {
+                var got = (await db.Database
+                    .SqlQueryRaw<long?>("SELECT CAST(GET_LOCK('claimsdesk-audit', 10) AS SIGNED) AS Value")
+                    .ToListAsync()).Single();
+                if (got != 1) throw new InvalidOperationException("Could not take the audit lock within 10 seconds.");
+            }
+            else
+                await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockKey})");
+
+            entry.PrevHash = await db.Set<AuditEntry>().OrderByDescending(a => a.Id)
+                .Select(a => a.Hash).FirstOrDefaultAsync() ?? "GENESIS";
+            entry.Hash = AuditChain.ComputeHash(entry);
+            db.Set<AuditEntry>().Add(entry);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        finally
+        {
+            if (isMySql)
+            {
+                await db.Database.ExecuteSqlRawAsync("DO RELEASE_LOCK('claimsdesk-audit')");
+                await db.Database.CloseConnectionAsync();
+            }
+        }
     }
 }
 
