@@ -42,6 +42,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 
 ## Known limits
 - The free Render plan sleeps after inactivity. The keep-awake ping avoids it; if it stops, a cold start can take about a minute.
+- The free Neon database also suspends after a few minutes without queries (the keep-awake ping doesn't query it). Waking takes a few seconds, so the first request after a quiet spell is slower, and a deploy that starts while it is asleep can time out and need a second try. Adding `Timeout=60` to the connection strings gives it more time.
 - Denial alerts to Telegram and Slack through n8n run locally only; `Alerts__DenialWebhookUrl` is unset in production. Error and review-queue alerts go by email.
 - Alert emails may land in Junk until the sender domain is authenticated.
 - AI extraction uses Google's Gemini through its OpenAI-compatible endpoint, which limits server regions.
