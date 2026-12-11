@@ -6,7 +6,8 @@ AI claims document automation for a medical billing team. Upload an explanation-
 
 ## Live demo
 - Web: https://claimsdesk-iota.vercel.app
-- Walkthrough (4 min): https://youtu.be/K-hq3Y8hV0U
+- Phase 2 walkthrough (4 min): https://youtu.be/Zo57JuzoX4Q
+- Phase 1 walkthrough (4 min): https://youtu.be/K-hq3Y8hV0U
 - Click **Try the demo (read-only)** on the sign-in page. It signs in as `demo@summitbilling.test`, a Viewer: it can browse the dashboard and claims but cannot see patient details or upload documents.
 - The first click after a quiet period can take up to a minute while the free host wakes up.
 
@@ -71,7 +72,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - Security scans: [Phase 1](docs/security/zap-2026-12.md) and [Phase 2](docs/security/zap-day17.md)
 - [Database portability](docs/database-portability.md): Claims on Postgres, SQL Server or MySQL, and the reporting views
 - [Evaluation results](tests/eval/results.md) and the [assistant evaluation](tests/eval/assistant-results.md)
-- [Case study](docs/case-studies/05-claimsdesk.md), a [4-minute narrated walkthrough](https://youtu.be/K-hq3Y8hV0U), and three short screen recordings: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
+- [Case study](docs/case-studies/05-claimsdesk.md), narrated walkthroughs of [Phase 2](https://youtu.be/Zo57JuzoX4Q) and [Phase 1](https://youtu.be/K-hq3Y8hV0U), and three short screen recordings: [1/3 upload and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 dashboard, alerts, audit](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 architecture and results](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6)
 
 ## Run it locally
 ```
