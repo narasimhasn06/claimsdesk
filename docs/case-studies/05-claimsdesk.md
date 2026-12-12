@@ -6,7 +6,7 @@ Dec 6, 2026, updated Dec 11, 2026 for Phase 2 · Narasimha Murthy SN
 
 Medical billing teams still type claim details from explanation-of-benefits (EOB) paperwork by hand. It is slow, a single wrong digit costs money, and nobody can show who changed what. ClaimsDesk turns an uploaded EOB into a checked claim: AI reads the document, automatic checks decide whether it can be trusted, a person reviews the uncertain ones, and a dashboard and alerts keep the team informed.
 
-**Live demo:** https://claimsdesk-iota.vercel.app (click "Try the demo (read-only)"). All data is fake. Built to HIPAA Security Rule safeguards; not certified.
+**Live demo:** https://claimsdesk.narasimhasn.com (click "Try the demo (read-only)"). All data is fake. Built to HIPAA Security Rule safeguards; not certified.
 
 **Phase 1 built in 7 days, Phase 2 in 11 more**, as a full-stack showcase: React front end, ASP.NET Core microservices, Postgres, Docker, CI/CD, and AI integration with clear limits on what the AI may do.
 
@@ -126,6 +126,6 @@ Stated plainly, because a demo that hides its limits is not a demo you can trust
 
 Billing depth: matching each EOB to its claim, per-line adjustment codes, a denial work queue, secondary billing, combined remittances, a multi-payer test set, accounting export (CSV first, then QuickBooks), moving a claim to Paid automatically when the patient balance reaches zero, and accepting API traffic only from Vercel.
 
-**Links:** live demo https://claimsdesk-iota.vercel.app, source https://github.com/narasimhasn06/claimsdesk.
+**Links:** live demo https://claimsdesk.narasimhasn.com, source https://github.com/narasimhasn06/claimsdesk.
 
 **Watch it:** [Phase 2 walkthrough](https://youtu.be/Zo57JuzoX4Q) (4 min), [Phase 1 walkthrough](https://youtu.be/K-hq3Y8hV0U) (4 min), or three short screen recordings: [1/3 Upload, AI extraction and review](https://www.loom.com/share/2d36dfd02e91444d8430498a262521f0), [2/3 Dashboard, denial alerts and audit trail](https://www.loom.com/share/204dba1d133e4189ad4167ea0ed00948), [3/3 Architecture, results and what's next](https://www.loom.com/share/7fc140f7249b4d2287b93c5c0f0a4ab6).

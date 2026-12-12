@@ -5,7 +5,7 @@ AI claims document automation for a medical billing team. Upload an explanation-
 > **Fake data only.** Every patient, claim and document here is generated. Built to HIPAA Security Rule safeguards; not certified.
 
 ## Live demo
-- Web: https://claimsdesk-iota.vercel.app
+- Web: https://claimsdesk.narasimhasn.com
 - Phase 2 walkthrough (4 min): https://youtu.be/Zo57JuzoX4Q
 - Phase 1 walkthrough (4 min): https://youtu.be/K-hq3Y8hV0U
 - Click **Try the demo (read-only)** on the sign-in page. It signs in as `demo@summitbilling.test`, a Viewer: it can browse the dashboard and claims but cannot see patient details or upload documents.
