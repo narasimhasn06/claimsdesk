@@ -68,6 +68,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 - Production runs on Postgres. The Claims service also runs on SQL Server (2022 Developer edition, free for development and testing only) and MySQL 8.4, both tested locally and in CI. The other services are Postgres only. On MySQL, text comparisons are case-insensitive and a failed migration is not rolled back (MySQL schema changes are not transactional).
 
 ## Documentation
+- [Project documentation](docs/README.md#project-documentation): requirements (use cases), HLD, LLD, unit and system test cases, user manual, and page-by-page flow diagrams
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
 - Security scans: [Phase 1](docs/security/zap-2026-12.md) and [Phase 2](docs/security/zap-day17.md)
 - [Database portability](docs/database-portability.md): Claims on Postgres, SQL Server or MySQL, and the reporting views
