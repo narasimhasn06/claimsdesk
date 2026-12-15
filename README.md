@@ -69,6 +69,7 @@ React + Vite + Tailwind web app; ASP.NET Core gateway (sign-in, routing) in fron
 
 ## Documentation
 - [Project documentation](docs/README.md#project-documentation): requirements (use cases), HLD, LLD, unit and system test cases, user manual, and page-by-page flow diagrams
+- [Walkthrough videos](videos/README.md): one narrated video per document (about 52 minutes in total)
 - [HIPAA pack](docs/hipaa/): [safeguard checklist](docs/hipaa/safeguard-checklist.md), [risk analysis](docs/hipaa/risk-analysis.md), [vendor and BAA register](docs/hipaa/vendor-baa-register.md), [incident response](docs/hipaa/incident-response.md), [retention](docs/hipaa/retention.md)
 - Security scans: [Phase 1](docs/security/zap-2026-12.md) and [Phase 2](docs/security/zap-day17.md)
 - [Database portability](docs/database-portability.md): Claims on Postgres, SQL Server or MySQL, and the reporting views
